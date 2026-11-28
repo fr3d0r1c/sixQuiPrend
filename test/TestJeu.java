@@ -62,7 +62,7 @@ public class TestJeu {
         monTest.testCartesInconnues();
         monTest.testBotExpertEviteSixiemeCarte();
         monTest.testBotExpertCarteTropPetite();
-        monTest.testBotExpertDepartageEgalite();
+        monTest.testBotExpertJoueLaCarteMenaceeEnPremier();
         monTest.testBotExpertAdversaireRealiste();
     }
 
@@ -1086,7 +1086,7 @@ public class TestJeu {
         Test.test(serie >= 0 && serie <= 3, "La serie est entre 0 et 3");
     }
 
-    private void testBotExpertDepartageEgalite() {
+    private void testBotExpertJoueLaCarteMenaceeEnPremier() {
         // PRÉPARER : séries 10, 20, 30, 40 (aucune 6e carte possible en un tour)
         Jeu jeu = creerJeuAvecSeries();
         Joueur expert = new Joueur("Expert", true, TypeBot.EXPERT);
@@ -1100,7 +1100,7 @@ public class TestJeu {
 
         Carte carteJouee = jeu.choisirCarteBot(expert);
 
-        Test.test(carteJouee.getValeur() == 41, "à moyenne égale (0), l'EXPERT joue la carte la plus sûre, pas la plus petite");
+        Test.test(carteJouee.getValeur() == 18, "l'EXPERT joue d'abord le 18, qui risquerait de devenir trop petit au tour suivant");
     }
 
     private void testBotExpertAdversaireRealiste() {

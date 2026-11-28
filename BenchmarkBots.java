@@ -63,6 +63,26 @@ public class BenchmarkBots {
                     + v[types[i].ordinal()] + " - " + v[types[k].ordinal()] + " (" + egalitesDuel + " matchs nuls)");
             }
         }
+
+        System.out.println();
+        System.out.println("================================");
+        System.out.println("EXPERT contre EXPERT (" + nbParties + " parties)");
+        System.out.println("================================");
+
+        int[] victoiresParPosition = new int[2];
+        for (int p = 0; p < nbParties; p++) {
+            Jeu jeu = new Jeu(2);
+            jeu.ajouterJoueur(new Joueur("Expert 0", true, TypeBot.EXPERT));
+            jeu.ajouterJoueur(new Joueur("Expert 1", true, TypeBot.EXPERT));
+            jeu.jouerPartieAutomatique(); 
+
+            if (!jeu.estEgalite()) {
+                int position = jeu.positionDe(jeu.trouverGagnant());
+                victoiresParPosition[position]++;
+            }
+        }
+        System.out.println("Position 0 : " + victoiresParPosition[0]
+            + " - Position 1 : " + victoiresParPosition[1]);
     }
 
     private static int[] jouerTournoi(TypeBot[] participants, int nbParties, int[] scoreCumule, int[] nbJoueursParTypes) {
