@@ -55,36 +55,7 @@ public class BotExpert implements StrategieBot {
     }
 
     public static int choisirCommeMoyen(Jeu jeu, ArrayList<Integer> cartes, int debut, int taille) {
-        int meilleureCarte = -1;
-        int meilleurEcart = Integer.MAX_VALUE;
-        int plusPetite = Integer.MAX_VALUE;
-
-        for (int k = debut; k < debut + taille; k++) {
-            int v = cartes.get(k);
-            
-            if (v < plusPetite) {
-                plusPetite = v;
-            }
-
-            int numeroSerie = jeu.trouverSerie(new Carte(v));
-            if (numeroSerie == -1) {
-                continue;
-            }
-            Serie serie = jeu.getSerie(numeroSerie);
-            if (serie.nombreDeCartes() == 5) {
-                continue;
-            }
-            int ecart = v - serie.derniereCarte().getValeur();
-            if (ecart < meilleurEcart) {
-                meilleurEcart = ecart;
-                meilleureCarte = v;
-            }
-        }
-
-        if (meilleureCarte == -1) {
-            meilleureCarte = plusPetite;
-        }
-        return meilleureCarte;
+        return new EtatSimule(jeu).choisirCommeMoyen(cartes, debut, taille);
     }
 
     private double risque(Jeu jeu, Carte carte) {
