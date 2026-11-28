@@ -15,9 +15,12 @@ public class Jeu implements InfosPartie{
     private int dernierGain;
     private Joueur dernierPoseur;
     private boolean[] cartesVues = new boolean[104];
+    private OptionsPartie options;
 
-
-    public Jeu(int nbJoueurs){
+    public Jeu() {
+        this(new OptionsPartie());
+    }
+    public Jeu(OptionsPartie options){
         this.maPioche = new Pioche();
         this.tableauJoueurs = new Joueur[10];
         this.tableauSeries = new Serie[4];
@@ -25,7 +28,10 @@ public class Jeu implements InfosPartie{
         for (int i=0; i<4; i++){
             tableauSeries[i] = new Serie();
         }
+        this.options = options;
     }
+
+    public OptionsPartie getOptions() { return this.options; }
 
     public Joueur getDernierPoseur() {
         return this.dernierPoseur;
@@ -116,7 +122,7 @@ public class Jeu implements InfosPartie{
         for (int i = 0; i < getNombreJoueurs(); i++) {
             Joueur joueur = getJoueur(i);
             int nbPoints = joueur.getNombreDePoints();
-            if (nbPoints > 66) {
+            if (nbPoints > options.getSeuil()) {
                 return true;
             }
         }

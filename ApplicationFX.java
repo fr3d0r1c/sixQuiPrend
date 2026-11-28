@@ -77,7 +77,7 @@ public class ApplicationFX extends javafx.application.Application {
     }
 
     private void lancerPartie(int nbBots, TypeBot niveau) {
-        jeu = new Jeu(10);                              // pas de type devant : on remplit l'attribut
+        jeu = new Jeu();                              // pas de type devant : on remplit l'attribut
         Joueur moi = new Joueur("Moi", false);
         jeu.ajouterJoueur(moi);
 

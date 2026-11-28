@@ -71,7 +71,7 @@ public class BenchmarkBots {
 
         int[] victoiresParPosition = new int[2];
         for (int p = 0; p < nbParties; p++) {
-            Jeu jeu = new Jeu(2);
+            Jeu jeu = new Jeu();
             jeu.ajouterJoueur(new Joueur("Expert 0", true, TypeBot.EXPERT));
             jeu.ajouterJoueur(new Joueur("Expert 1", true, TypeBot.EXPERT));
             jeu.jouerPartieAutomatique(); 

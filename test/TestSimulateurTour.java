@@ -14,7 +14,7 @@ public class TestSimulateurTour {
 
     // séries 10 | 20 | 30 | 40, comme dans TestJeu
     private Jeu creerJeuAvecSeries() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         jeu.getSerie(0).ajouterCarte(new Carte(10));
         jeu.getSerie(1).ajouterCarte(new Carte(20));
         jeu.getSerie(2).ajouterCarte(new Carte(30));

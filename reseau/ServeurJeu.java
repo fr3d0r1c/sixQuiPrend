@@ -24,7 +24,7 @@ public class ServeurJeu {
     public ServeurJeu(int nbHumains, int nbBots) {
         this.nbHumains = nbHumains;
         this.nbBots = nbBots;
-        this.jeu = new Jeu(nbHumains+nbBots);
+        this.jeu = new Jeu();
     }
 
     public static void main(String[] args) throws IOException {

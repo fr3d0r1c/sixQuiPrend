@@ -64,10 +64,13 @@ public class TestJeu {
         monTest.testBotExpertCarteTropPetite();
         monTest.testBotExpertJoueLaCarteMenaceeEnPremier();
         monTest.testBotExpertAdversaireRealiste();
+        monTest.testOptionsParDefaut();
+        monTest.testOptionsSeuilInvalide();
+        monTest.testSeuilPersonnalise();
     }
 
     private void testConstructeur1() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         jeu.getSerie(0).ajouterCarte(new Carte(10));
         jeu.getSerie(1).ajouterCarte(new Carte(20));
         jeu.getSerie(2).ajouterCarte(new Carte(30));
@@ -77,7 +80,7 @@ public class TestJeu {
     }
 
     private void testConstructeur2() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         jeu.getSerie(0).ajouterCarte(new Carte(10));
         jeu.getSerie(1).ajouterCarte(new Carte(20));
         jeu.getSerie(2).ajouterCarte(new Carte(30));
@@ -87,7 +90,7 @@ public class TestJeu {
     }
 
     private void testConstructeur3() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         jeu.getSerie(0).ajouterCarte(new Carte(10));
         jeu.getSerie(1).ajouterCarte(new Carte(20));
         jeu.getSerie(2).ajouterCarte(new Carte(30));
@@ -97,7 +100,7 @@ public class TestJeu {
     }
 
     private void testConstructeur4() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur joueur = new Joueur("Arthur", false);
         jeu.getSerie(0).ajouterCarte(new Carte(10));
         jeu.getSerie(0).ajouterCarte(new Carte(11));
@@ -111,7 +114,7 @@ public class TestJeu {
     }
 
     private void testConstructeur5() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot", true);
         jeu.ajouterJoueur(j1);
@@ -125,7 +128,7 @@ public class TestJeu {
     }
 
     private void testConstructeur6() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot", true);
         jeu.ajouterJoueur(j1);
@@ -139,7 +142,7 @@ public class TestJeu {
     }
 
     private void testConstructeur7() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot", true);
         jeu.ajouterJoueur(j1);
@@ -152,7 +155,7 @@ public class TestJeu {
     }
 
     private void testConstructeur8() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot", true);
         jeu.ajouterJoueur(j1);
@@ -166,7 +169,7 @@ public class TestJeu {
     }
 
     private void testConstructeur9() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot", true);
         Joueur j3 = new Joueur("Bot2", true);
@@ -182,7 +185,7 @@ public class TestJeu {
     }
 
     private void testConstructeur10() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot", true);
         Joueur j3 = new Joueur("Bot2", true);
@@ -198,7 +201,7 @@ public class TestJeu {
     }
 
     private void testConstructeur11() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot", true);
         Joueur j3 = new Joueur("Bot2", true);
@@ -223,7 +226,7 @@ public class TestJeu {
     }
 
     private void testConstructeur12() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur bot = new Joueur("Bot", true, TypeBot.FACILE);
          bot.getMain().ajouterCarte(new Carte(10));
         bot.getMain().ajouterCarte(new Carte(11));
@@ -236,7 +239,7 @@ public class TestJeu {
     }
 
     private void testConstructeur13() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         boolean toujoursValide = true;
 
         for (int essai = 0; essai < 100; essai++) {
@@ -264,7 +267,7 @@ public class TestJeu {
     }
 
     private void testConstructeur14() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         boolean toujoursValide = true;
         Joueur bot = new Joueur("Bot", true);
 
@@ -281,7 +284,7 @@ public class TestJeu {
     }
 
     private void testConstructeur15() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         jeu.ajouterJoueur(new Joueur("Claude", false));
         jeu.ajouterJoueur(new Joueur("Bot1", true));
         jeu.ajouterJoueur(new Joueur("Bot2", true));
@@ -317,7 +320,7 @@ public class TestJeu {
     }
 
     private void testPreparerMancheDeuxFois() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur humain = new Joueur("Claude", false);
         jeu.ajouterJoueur(humain);
         jeu.ajouterJoueur(new Joueur("Bot1", true));
@@ -341,7 +344,7 @@ public class TestJeu {
     }
 
     private void testPoserCarteBotCasNormal() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur bot = new Joueur("Bot", true, TypeBot.ALEATOIRE);
 
         jeu.ajouterJoueur(bot);
@@ -360,7 +363,7 @@ public class TestJeu {
 
     private void testPoserCarteBotSixiemeCarte() {
         // 1. PRÉPARER : la série 1 contient déjà 5 cartes
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur bot = new Joueur("Bot", true, TypeBot.ALEATOIRE);
         jeu.getSerie(0).ajouterCarte(new Carte(10));
         for (int v = 16; v <= 20; v++) {
@@ -380,7 +383,7 @@ public class TestJeu {
 
     private void testPoserCarteBotCarteTropPetite() {
         // 1. PRÉPARER
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur bot = new Joueur("Bot", true, TypeBot.ALEATOIRE);
         jeu.getSerie(0).ajouterCarte(new Carte(10));
         jeu.getSerie(1).ajouterCarte(new Carte(20));
@@ -404,7 +407,7 @@ public class TestJeu {
     }
 
     private void testTerminerManche() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur bot1 = new Joueur("Bot1", true, TypeBot.FACILE);
         Joueur bot2 = new Joueur("Bot2", true, TypeBot.FACILE);
         jeu.ajouterJoueur(bot1);
@@ -423,7 +426,7 @@ public class TestJeu {
     }
 
     private void testJouerPartieAutomatique() {
-        Jeu jeu = new Jeu(4);
+        Jeu jeu = new Jeu();
         boolean quelqunQuiDepasse = false;
         
         Joueur bot1 = new Joueur("Bot1", true, TypeBot.FACILE);
@@ -438,7 +441,7 @@ public class TestJeu {
         jeu.jouerPartieAutomatique();
 
         for (int i = 0; i < jeu.getNombreJoueurs(); i++) {
-            if (jeu.getJoueur(i).getNombreDePoints() > 66) {
+            if (jeu.getJoueur(i).getNombreDePoints() > OptionsPartie.SEUIL_DEFAUT) {
                 quelqunQuiDepasse = true;
             }
         }
@@ -449,7 +452,7 @@ public class TestJeu {
     }
 
     private  void testEstEgalite1() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot1", true);
         Joueur j3 = new Joueur("Bot2", true);
@@ -467,7 +470,7 @@ public class TestJeu {
     }
 
     private  void testEstEgalite2() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot1", true);
         Joueur j3 = new Joueur("Bot2", true);
@@ -485,7 +488,7 @@ public class TestJeu {
     }
 
     private  void testEstEgalite3() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot1", true);
         Joueur j3 = new Joueur("Bot2", true);
@@ -503,7 +506,7 @@ public class TestJeu {
     }
 
     private  void testEstEgalite4() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("Claude", false);
         Joueur j2 = new Joueur("Bot1", true);
         Joueur j3 = new Joueur("Bot2", true);
@@ -521,7 +524,7 @@ public class TestJeu {
     }
 
     private Jeu creerJeuAvecSeries() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         jeu.getSerie(0).ajouterCarte(new Carte(10));
         jeu.getSerie(1).ajouterCarte(new Carte(20));
         jeu.getSerie(2).ajouterCarte(new Carte(30));
@@ -582,7 +585,7 @@ public class TestJeu {
     }
 
     private void testBotMoyenRamasseSerieMoinsChereEnDernier() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         jeu.getSerie(0).ajouterCarte(new Carte(55));
         jeu.getSerie(1).ajouterCarte(new Carte(10));
         jeu.getSerie(2).ajouterCarte(new Carte(11));
@@ -596,7 +599,7 @@ public class TestJeu {
     }
 
     private void testBotMoyenRamasseSerieMoinsChereEnPremier() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         jeu.getSerie(0).ajouterCarte(new Carte(13));
         jeu.getSerie(1).ajouterCarte(new Carte(10));
         jeu.getSerie(2).ajouterCarte(new Carte(11));
@@ -662,7 +665,7 @@ public class TestJeu {
 
     private void testJouerTour() {
         // PRÉPARER : un humain et un bot, une manche préparée
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         Joueur humain = new Joueur("Humain", false);
         Joueur bot = new Joueur("Bot", true, TypeBot.FACILE);
         jeu.ajouterJoueur(humain);
@@ -743,7 +746,7 @@ public class TestJeu {
 
     private void testPositionDe() {
         // PRÉPARER : 3 joueurs dans le jeu, et un 4e qui n'y est PAS
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur moi = new Joueur("Moi", false);
         Joueur bot1 = new Joueur("Bot 1", true, TypeBot.FACILE);
         Joueur bot2 = new Joueur("Bot 2", true, TypeBot.FACILE);
@@ -815,7 +818,7 @@ public class TestJeu {
     }
 
     private void testGetClassement() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur moi = new Joueur("Moi", false);
         Joueur bot1 = new Joueur("Bot 1", true, TypeBot.FACILE);
         Joueur bot2 = new Joueur("Bot 2", true, TypeBot.FACILE);
@@ -959,7 +962,7 @@ public class TestJeu {
     }
 
     public void testGetClassementPositions() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur moi = new Joueur("Moi", false);
         Joueur bot1 = new Joueur("Bot 1", true, TypeBot.FACILE);
         Joueur bot2 = new Joueur("Bot 2", true, TypeBot.FACILE);
@@ -991,7 +994,7 @@ public class TestJeu {
     }
 
     private void testMemoireDebutManche() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         jeu.ajouterJoueur(new Joueur("Moi", false));
         jeu.ajouterJoueur(new Joueur("Bot 1", true, TypeBot.FACILE));
         jeu.ajouterJoueur(new Joueur("Bot 2", true, TypeBot.FACILE));
@@ -1038,7 +1041,7 @@ public class TestJeu {
     }
 
     private void testCartesInconnues() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur moi = new Joueur("Moi", false);
         jeu.ajouterJoueur(moi);
 
@@ -1140,5 +1143,34 @@ public class TestJeu {
         deuxMains.add(35); deuxMains.add(48);    // main de l'adversaire 1 : cases 2 et 3
         Test.test(BotExpert.choisirCommeMoyen(jeu, deuxMains, 2, 2) == 35,
                 "l'adversaire 1 ne choisit que dans SA main (cases 2 et 3), pas dans celle de l'adversaire 0");
+    }
+
+    private void testOptionsParDefaut() {
+        OptionsPartie option = new OptionsPartie();
+
+        Test.test(option.getSeuil() == OptionsPartie.SEUIL_DEFAUT, "Le seuil par défaut est de 66");
+        Test.test(!option.estVarianteTactique(), "Il n'y a pas de variante tactique");
+    }
+
+    private void testOptionsSeuilInvalide() {
+        boolean exceptionLancee = false;
+        try {
+            new OptionsPartie(0, true);
+        } catch (IllegalArgumentException e) {
+            exceptionLancee = true;
+        }
+        Test.test(exceptionLancee, "un seuil de 0 est refusé");
+    }
+
+    private void testSeuilPersonnalise() {
+        Jeu jeu = new Jeu(new OptionsPartie(30, false));
+        Joueur j1 = new Joueur("Claude", false);
+        jeu.ajouterJoueur(j1);
+
+        j1.ajouterPoints(30);
+        Test.test(jeu.estFinie() == false, "à 30 points avec un seuil de 30, la partie continue");
+        
+        j1.ajouterPoints(1);     // attention : ajouterPoints AJOUTE, il ne remplace pas
+        Test.test(jeu.estFinie() == true, "à 31 points, la partie est finie");
     }
 }

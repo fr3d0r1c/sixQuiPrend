@@ -79,7 +79,7 @@ public class TestProtocole {
     }
 
     private Jeu creerJeuAvecSeries() {
-        Jeu jeu = new Jeu(2);
+        Jeu jeu = new Jeu();
         jeu.getSerie(0).ajouterCarte(new Carte(10));
         jeu.getSerie(1).ajouterCarte(new Carte(20));
         jeu.getSerie(2).ajouterCarte(new Carte(30));
@@ -108,7 +108,7 @@ public class TestProtocole {
     }
 
     private void testAllerRetourScores() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("j1", false);
         Joueur j2 = new Joueur("j2", true, TypeBot.FACILE);
         Joueur j3 = new Joueur("j3", true, TypeBot.FACILE);
@@ -134,7 +134,7 @@ public class TestProtocole {
     }
 
     private void testAllerRetourJoueur() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("j1", false);
         Joueur j2 = new Joueur("j2", true, TypeBot.FACILE);
         Joueur j3 = new Joueur("j3", true, TypeBot.FACILE);
@@ -152,7 +152,7 @@ public class TestProtocole {
     }
 
     private void testGetClassement() {
-        Jeu jeu = new Jeu(3);
+        Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("j1", false);
         Joueur j2 = new Joueur("j2", true, TypeBot.FACILE);
         Joueur j3 = new Joueur("j3", true, TypeBot.FACILE);
