@@ -42,7 +42,7 @@ Sans argument, `.\lancer.bat` affiche la liste des cibles.
 - **La table** : les quatre séries au centre, la main du joueur en bas et les scores à droite, avec une couleur par joueur.
 - **Les tours animés** : les cartes se posent une par une, dans l'ordre croissant. Chaque carte du dernier tour a un **halo** à la couleur du joueur qui l'a posée, et une bulle d'aide indique son nom au survol.
 - **Les ramassages** : un « +N 🐮 » monte sur la ligne du joueur qui ramasse. Quand la carte du joueur est trop petite, les séries s'éclairent et il clique sur celle qu'il veut ramasser.
-- **La fin de partie** : un écran affiche le classement, avec la possibilité de rejouer ou de quitter.
+- **La fin de partie** : un écran affiche le classement, avec un bouton pour revenir à l'accueil et un bouton pour quitter.
 
 ## Le jeu en ligne
 
@@ -214,7 +214,7 @@ Les vues affichent donc l'une ou l'autre sans changer une ligne de leur code.
 
 ## Tests
 
-- `test.TestJeu` : les règles, les bots, le tour étape par étape, le contrat `InfosPartie` et le remplacement d'un joueur par un bot (125 tests).
+- `test.TestJeu` : les règles, les bots, le tour étape par étape, le contrat `InfosPartie` et le remplacement d'un joueur par un bot (120 tests).
 - `test.TestProtocole` : l'encodage et le décodage de chaque message, avec des tests d'aller-retour (25 tests).
 - `test.TestEtatClient` : la reconstruction de la partie côté client à partir des messages reçus (18 tests).
 - Une classe de test par classe du modèle : `TestCarte`, `TestSerie`, `TestMain`, `TestPile`, `TestPioche` et `TestJoueur`.
