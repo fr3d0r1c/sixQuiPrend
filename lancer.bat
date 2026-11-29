@@ -31,6 +31,7 @@ java -cp out test.TestEtatClient
 java -cp out test.TestSimulateurTour
 java -cp out test.TestHistorique
 java -cp out test.TestResultatPartie
+java -cp out test.TestStatistiques
 goto fin
 
 :console
