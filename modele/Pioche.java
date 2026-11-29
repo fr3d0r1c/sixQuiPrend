@@ -2,13 +2,19 @@ package modele;
 import java.util.Random;
 
 public class Pioche {
+    public static final int NB_CARTES_MAX = 104;
+
     private Carte[] liste;
     private int nombreCartesPiochees;
 
     public Pioche() {
-        this.liste = new Carte[104];
+        this(NB_CARTES_MAX);
+    }
+
+    public Pioche(int nbCartes) {
+        this.liste = new Carte[nbCartes];
         this.nombreCartesPiochees = 0;
-        for (int i = 0; i < 104; i++){
+        for (int i = 0; i < getNombreCartes(); i++){
             liste[i] = new Carte(i + 1);
         }
 
@@ -19,8 +25,8 @@ public class Pioche {
         Random r = new Random();
 
         for (int k = 0; k < 1000; k++) {
-            int i = r.nextInt(104);
-            int j = r.nextInt(104);
+            int i = r.nextInt(getNombreCartes());
+            int j = r.nextInt(getNombreCartes());
 
             Carte temp = liste[i];
             liste[i] = liste[j];
@@ -28,8 +34,10 @@ public class Pioche {
         }
     }
 
+    public int getNombreCartes() { return liste.length; }
+
     public int nombreCartesDisponibles() {
-        int nombreCarteDisponible = 104 - this.nombreCartesPiochees;
+        int nombreCarteDisponible = getNombreCartes() - this.nombreCartesPiochees;
         return nombreCarteDisponible;
     }
 
@@ -38,7 +46,7 @@ public class Pioche {
     }
 
     public boolean estDisponible(int numero) {
-        if (numero < 0 || numero >= 104) {
+        if (numero < 0 || numero >= getNombreCartes()) {
             return false;
         }
         return numero >= nombreCartesPiochees;
@@ -50,7 +58,7 @@ public class Pioche {
     }
 
     public Carte piocher() {
-        if (nombreCartesPiochees == 104) {
+        if (nombreCartesPiochees == getNombreCartes()) {
             return null;
         } 
         
@@ -64,6 +72,6 @@ public class Pioche {
     public String toString() {
         return "Pioche : " + 
         nombreCartesDisponibles()
-        + " cartes disponibles sur 104";
+        + " cartes disponibles sur " + getNombreCartes();
     }
 }

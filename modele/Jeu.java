@@ -14,7 +14,7 @@ public class Jeu implements InfosPartie{
     private Joueur dernierRamasseur;
     private int dernierGain;
     private Joueur dernierPoseur;
-    private boolean[] cartesVues = new boolean[104];
+    private boolean[] cartesVues = new boolean[Pioche.NB_CARTES_MAX];
     private OptionsPartie options;
 
     public Jeu() {
@@ -167,11 +167,18 @@ public class Jeu implements InfosPartie{
     }
 
     public void preparerManche() {
+        int nbCartes = Pioche.NB_CARTES_MAX;
+        if (options.estVarianteTactique()) {
+            nbCartes = 10 * getNombreJoueurs() + 4;
+        }
+        if (maPioche.getNombreCartes() != nbCartes) {
+            maPioche = new Pioche(nbCartes);
+        }
         Pioche pioche = getPioche();
         pioche.reinitialiser();
         dernierTour = null;
 
-        cartesVues = new boolean[104];
+        cartesVues = new boolean[Pioche.NB_CARTES_MAX];
         for (int i = 0; i < 4; i++) {
             Serie serie = getSerie(i);
             Carte carte = pioche.piocher();
@@ -491,7 +498,7 @@ public class Jeu implements InfosPartie{
 
     public ArrayList<Integer> cartesInconnues(Joueur joueur) {
         ArrayList<Integer> inconnues =  new ArrayList<>();
-        for (int valeur = 1; valeur <= 104; valeur++) {
+        for (int valeur = 1; valeur <= getPioche().getNombreCartes(); valeur++) {
             boolean dansSaMain = joueur.getMain().trouverCarte(valeur) != -1;
             if (!estVue(valeur) && !dansSaMain)  {
                 inconnues.add(valeur);

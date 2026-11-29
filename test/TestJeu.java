@@ -67,6 +67,9 @@ public class TestJeu {
         monTest.testOptionsParDefaut();
         monTest.testOptionsSeuilInvalide();
         monTest.testSeuilPersonnalise();
+        monTest.testVarianteTactiquePiocheVide();
+        monTest.testVarianteTactiquesCartesEnJeu();
+        monTest.testCartesInconnuesVariante();
     }
 
     private void testConstructeur1() {
@@ -1173,4 +1176,52 @@ public class TestJeu {
         j1.ajouterPoints(1);     // attention : ajouterPoints AJOUTE, il ne remplace pas
         Test.test(jeu.estFinie() == true, "à 31 points, la partie est finie");
     }
-}
+
+    private Jeu creerJeuVarianteTroisJoueurs() {
+        Jeu jeu = new Jeu(new OptionsPartie(OptionsPartie.SEUIL_DEFAUT, true));
+        jeu.ajouterJoueur(new Joueur("Bot 1", true, TypeBot.MOYEN));
+        jeu.ajouterJoueur(new Joueur("Bot 2", true, TypeBot.MOYEN));
+        jeu.ajouterJoueur(new Joueur("Bot 3", true, TypeBot.MOYEN));
+        jeu.preparerManche();
+        return jeu;
+    }
+
+    private void testVarianteTactiquePiocheVide() {
+        Jeu jeu = creerJeuVarianteTroisJoueurs();
+
+        Test.test(jeu.getPioche().getNombreCartes() == 34, "au début nous avons 34 cartes");
+        Test.test(jeu.getPioche().nombreCartesDisponibles() == 0, "Après distribution, aucune cartes est diponibles");
+    }
+
+    private void testVarianteTactiquesCartesEnJeu() {
+        Jeu jeu = creerJeuVarianteTroisJoueurs();
+
+        boolean toutesDansLaVariante = true;
+
+        for (int i = 0; i < 4; i++) {
+            if (jeu.getSerie(i).derniereCarte().getValeur() > 34) {
+                toutesDansLaVariante = false;
+            }
+        }
+
+        for (int j = 0; j < jeu.getNombreJoueurs(); j++) {
+            Main main = jeu.getJoueur(j).getMain();
+            for (int c = 0; c < main.nombreDeCartes(); c++) {
+                if (main.getCarte(c).getValeur() > 34) {
+                    toutesDansLaVariante = false;
+                }
+            }
+        }
+
+        Test.test(toutesDansLaVariante, "Toutes les cartes sont dans la variante");
+
+    }
+
+    private void testCartesInconnuesVariante() {
+        Jeu jeu = creerJeuVarianteTroisJoueurs();
+
+        ArrayList<Integer> inconnues = jeu.cartesInconnues(jeu.getJoueur(0));
+
+        Test.test(inconnues.size() == 20, "Nous avons 20 inconnues");
+    }
+ }
