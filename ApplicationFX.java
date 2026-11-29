@@ -14,6 +14,7 @@ import modele.*;
 import vue.*;
 import javafx.scene.Parent;
 import javafx.animation.PauseTransition;
+import javafx.scene.input.*;
 
 public class ApplicationFX extends javafx.application.Application {
     
@@ -34,6 +35,8 @@ public class ApplicationFX extends javafx.application.Application {
     private HistoriqueVue historiqueVue;
     private int numeroManche;
     private int numeroTour;
+
+    private Joueur moi;
     
     // ===== MÉTHODE 1 : construire l'écran =====
     @Override
@@ -94,8 +97,8 @@ public class ApplicationFX extends javafx.application.Application {
     }
 
     private void lancerPartie(int nbBots, TypeBot niveau, OptionsPartie options) {
-        jeu = new Jeu(options);                              
-        Joueur moi = new Joueur("Moi", false);
+        jeu = new Jeu(options);
+        moi = new Joueur("Moi", false);                             
         jeu.ajouterJoueur(moi);
 
         for (int i = 1; i <= nbBots; i++) {
@@ -140,16 +143,21 @@ public class ApplicationFX extends javafx.application.Application {
         });
         plateau.setPadding(new Insets(20));
 
-        mainVue = new MainVue(jeu, numero -> {
-            Carte choisie = moi.getMain().prendreUneCarte(numero);
-            jeu.preparerTour(moi, choisie);
-            mainVue.rafraichir();
-            mainVue.setDisable(true);
-            info.setText("Les cartes sont posées...");
-            numeroTour++;
-            historique.ajouterNouveauTour(numeroTour);
-            animerTour();
+        plateau.setOnDragOver(e -> {
+            if (mainVue.getChildren().contains(e.getGestureSource())) {
+                e.acceptTransferModes(TransferMode.MOVE);
+            }
+            e.consume();
         });
+
+        plateau.setOnDragDropped(e -> {
+            int numero = Integer.parseInt(e.getDragboard().getString());
+            jouerCarte(numero);
+            e.setDropCompleted(true);
+            e.consume();
+        });
+
+        mainVue = new MainVue(jeu, numero -> jouerCarte(numero));
 
         BorderPane ecran = new BorderPane();
         ecran.setPadding(new Insets(15));
@@ -242,4 +250,17 @@ public class ApplicationFX extends javafx.application.Application {
         }
         historiqueVue.rafraichir();
     }
+
+    private void jouerCarte(int numero) {
+        
+        Carte choisie = moi.getMain().prendreUneCarte(numero);
+        jeu.preparerTour(moi, choisie);
+        mainVue.rafraichir();
+        mainVue.setDisable(true);
+        info.setText("Les cartes sont posées...");
+        numeroTour++;
+        historique.ajouterNouveauTour(numeroTour);
+        animerTour();
+    }
+        
 }

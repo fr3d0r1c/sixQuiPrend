@@ -5,6 +5,9 @@ import javafx.scene.Cursor;
 import javafx.scene.layout.HBox;
 import modele.InfosPartie;
 import modele.Main;
+import javafx.scene.input.Dragboard;
+import javafx.scene.input.TransferMode;
+import javafx.scene.input.ClipboardContent;
 
 public class MainVue extends HBox {
     
@@ -31,6 +34,15 @@ public class MainVue extends HBox {
             vue.setCursor(Cursor.HAND);
 
             vue.setOnMouseClicked(e -> quandOnClique.accept(j));
+
+            vue.setOnDragDetected(e -> {
+                Dragboard presse = vue.startDragAndDrop(TransferMode.MOVE);
+                ClipboardContent contenu = new ClipboardContent();
+                contenu.putString(String.valueOf(j));
+                presse.setContent(contenu);
+                presse.setDragView(vue.snapshot(null, null));
+                e.consume();
+            });
 
             getChildren().add(vue);
         }
