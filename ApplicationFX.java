@@ -5,6 +5,7 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.Spinner;
+import javafx.scene.control.CheckBox;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
@@ -12,6 +13,7 @@ import javafx.stage.Stage;
 import modele.Carte;
 import modele.Jeu;
 import modele.Joueur;
+import modele.OptionsPartie;
 import modele.TypeBot;
 import vue.FinPartieVue;
 import vue.MainVue;
@@ -54,6 +56,8 @@ public class ApplicationFX extends javafx.application.Application {
         nbBots.getStyleClass().add("texte-table");
         Label niveauBots = new Label("Niveau de bots : ");
         niveauBots.getStyleClass().add("texte-table");
+        Label seuil = new Label("Fin de partie à (têtes) : ");
+        seuil.getStyleClass().add("texte-table");
 
         Spinner<Integer> choixNbBots = new Spinner<>(1, 9, 3);
 
@@ -61,13 +65,23 @@ public class ApplicationFX extends javafx.application.Application {
         choixNiveau.getItems().addAll(TypeBot.values());           // toutes les valeurs de l'enum
         choixNiveau.setValue(TypeBot.MOYEN);
 
+        Spinner<Integer> spinnerSeuil = new Spinner<>(10, 200, OptionsPartie.SEUIL_DEFAUT, 5);
+
+        CheckBox caseVariante = new CheckBox("Variante tactique (moins de cartes)");
+        caseVariante.getStyleClass().add("texte-table");
+
         Button boutonJouer = new Button("Jouer");
-        boutonJouer.setOnAction(e -> lancerPartie(choixNbBots.getValue(), choixNiveau.getValue()));
+        boutonJouer.setOnAction(e -> {
+            OptionsPartie options = new OptionsPartie(spinnerSeuil.getValue(), caseVariante.isSelected());
+            lancerPartie(choixNbBots.getValue(), choixNiveau.getValue(), options);
+        });
 
         VBox racine = new VBox(15,
             titre,
             nbBots, choixNbBots,
             niveauBots, choixNiveau,
+            seuil, spinnerSeuil,
+            caseVariante,
             boutonJouer);
         racine.setAlignment(Pos.CENTER);
 
@@ -76,8 +90,8 @@ public class ApplicationFX extends javafx.application.Application {
         return creerScene(racine);
     }
 
-    private void lancerPartie(int nbBots, TypeBot niveau) {
-        jeu = new Jeu();                              // pas de type devant : on remplit l'attribut
+    private void lancerPartie(int nbBots, TypeBot niveau, OptionsPartie options) {
+        jeu = new Jeu(options);                              
         Joueur moi = new Joueur("Moi", false);
         jeu.ajouterJoueur(moi);
 
