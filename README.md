@@ -8,7 +8,7 @@ Ce projet a été réalisé dans le cadre du cours de programmation orientée ob
 
 - La **V1** correspond à la version rendue pour le TP : le jeu complet en console.
 - La **V2** ajoute quatre niveaux de bots avec un benchmark, une **interface graphique JavaFX** animée, et un **mode multijoueur en ligne** (client-serveur en TCP, jouable entre plusieurs PC).
-- La **V3** (en cours) ajoute un bot **EXPERT** qui simule la suite de la manche (méthode de Monte-Carlo), et des **options de partie** : seuil de fin, variante tactique et niveau des bots en ligne.
+- La **V3** (en cours) ajoute un bot **EXPERT** qui simule la suite de la manche (méthode de Monte-Carlo), des **options de partie** (seuil de fin, variante tactique, niveau des bots en ligne), du **confort de jeu** (historique, glisser-déposer, sons) et des **statistiques sauvegardées** d'une partie à l'autre.
 
 <!-- Capture d'écran : enregistre une image de partie dans docs/partie-en-ligne.png -->
 ![Une partie en ligne](docs/partie-en-ligne.png)
@@ -16,7 +16,7 @@ Ce projet a été réalisé dans le cadre du cours de programmation orientée ob
 ## Prérequis
 
 - Un **JDK Java** récent (Java 17 au minimum pour la console, les tests et le serveur).
-- Le **SDK JavaFX** pour l'interface graphique (le projet est développé avec JavaFX 27). Il faut un JDK compatible avec la version de JavaFX installée : voir les prérequis sur le site de Gluon.
+- Le **SDK JavaFX** pour l'interface graphique (le projet est développé avec JavaFX 27). Il faut un JDK compatible avec la version de JavaFX installée : voir les prérequis sur le site de Gluon. Le jeu utilise les modules `javafx.controls` et `javafx.media` (pour les sons).
 - Sous Windows, le script `lancer.bat` compile puis lance chaque partie du projet. Le chemin de JavaFX se règle en haut du script (`set FX=...`).
 
 ## Lancer le projet
@@ -27,7 +27,7 @@ Toutes les commandes se tapent à la racine du projet. Le script compile toujour
 | --- | --- |
 | `.\lancer.bat fx` | le jeu graphique en local, contre 1 à 9 bots |
 | `.\lancer.bat console` | le jeu en console (la V1) |
-| `.\lancer.bat tests` | les tests unitaires (`TestJeu`, `TestProtocole`, `TestEtatClient`, `TestSimulateurTour`) |
+| `.\lancer.bat tests` | les tests unitaires (`TestJeu`, `TestProtocole`, `TestEtatClient`, `TestSimulateurTour`, `TestHistorique`, `TestResultatPartie`, `TestStatistiques`) |
 | `.\lancer.bat bench` | le benchmark des bots |
 | `.\lancer.bat serveur H B [NIVEAU] [SEUIL] [variante]` | le serveur de jeu en ligne, pour `H` humains et `B` bots (voir [Les options de partie](#les-options-de-partie)) |
 | `.\lancer.bat enligne` | le client graphique pour jouer en ligne |
@@ -39,10 +39,13 @@ Sans argument, `.\lancer.bat` affiche la liste des cibles.
 
 ## Le jeu graphique (JavaFX)
 
-- **Écran d'accueil** : choix du nombre de bots (1 à 9), de leur niveau, du seuil de fin de partie et de la variante tactique. Les réglages sont conservés quand on revient à l'accueil pour rejouer.
+- **Écran d'accueil** : choix du nombre de bots (1 à 9), de leur niveau, du seuil de fin de partie, de la variante tactique et des sons. Les réglages sont conservés quand on revient à l'accueil pour rejouer. L'accueil affiche aussi les **statistiques** des parties précédentes (voir [Les statistiques](#les-statistiques)).
 - **La table** : les quatre séries au centre, la main du joueur en bas et les scores à droite, avec une couleur par joueur.
 - **Les tours animés** : les cartes se posent une par une, dans l'ordre croissant. Chaque carte du dernier tour a un **halo** à la couleur du joueur qui l'a posée, et une bulle d'aide indique son nom au survol.
 - **Les ramassages** : un « +N 🐮 » monte sur la ligne du joueur qui ramasse. Quand la carte du joueur est trop petite, les séries s'éclairent et il clique sur celle qu'il veut ramasser.
+- **Jouer une carte** : un clic sur la carte, ou un **glisser-déposer** de la main vers la table. Le plateau n'accepte que les cartes de la main du joueur : un texte glissé depuis une autre application est refusé.
+- **L'historique** : un panneau sous les scores liste chaque pose et chaque ramassage (« Bot 2 pose 47 », « Moi ramasse 5 🐮 »), avec des séparateurs de manches et de tours. Il garde les 50 dernières lignes, ce qui permet de vérifier après coup ce qui s'est passé pendant une animation.
+- **Les sons** : un son quand une carte est posée, un autre pour un ramassage. Ils se coupent depuis l'accueil, et un fichier son manquant n'empêche pas de jouer (le jeu affiche simplement « Son introuvable » dans le terminal).
 - **La fin de partie** : un écran affiche le classement, avec un bouton pour revenir à l'accueil et un bouton pour quitter.
 
 ## Les options de partie
