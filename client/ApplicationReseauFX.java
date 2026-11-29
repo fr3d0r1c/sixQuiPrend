@@ -13,13 +13,11 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import modele.Carte;
+import modele.Historique;
 import reseau.Protocole;
-import vue.FinPartieVue;
-import vue.MainVue;
-import vue.PlateauVue;
-import vue.ScoresVue;
+import vue.*;
 import javafx.scene.layout.StackPane;
-
+import javafx.scene.input.*;
 import java.util.ArrayDeque;
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
@@ -37,6 +35,14 @@ public class ApplicationReseauFX extends Application {
     private ScoresVue scores;
     private StackPane racineJeu;
 
+    private int numeroManche = 0;
+    private int numeroTour = 0;
+    private boolean mancheACommencer = true;
+
+    private Sons sons;
+    private Historique historique;
+    private HistoriqueVue historiqueVue;
+
     // ===== la file d'attente des messages =====
     private final ArrayDeque<String> file = new ArrayDeque<>();
     private boolean enPause = false;
@@ -45,12 +51,15 @@ public class ApplicationReseauFX extends Application {
     private int ramasseur = -1;
     private int gain = 0;
 
+    private int poseurAAnimer = -1;
+
     private boolean deconnecte = false;
 
 
     @Override
     public void start(Stage fenetre) {
         this.fenetre = fenetre;
+        sons = new Sons();
         fenetre.setTitle("Six qui prend - en ligne");
         fenetre.setScene(creerEcranConnexion());
         fenetre.show();
@@ -111,6 +120,7 @@ public class ApplicationReseauFX extends Application {
 
         if (commande.equals("POSE")) {
             int[] valeurs = Protocole.decoderValeurs(Protocole.donnees(message));
+            poseurAAnimer = valeurs[0];
             valeurAAnimer = valeurs[1];
         } else if (commande.equals("RAMASSE")) {
             int[] valeurs = Protocole.decoderValeurs(Protocole.donnees(message));
@@ -129,11 +139,27 @@ public class ApplicationReseauFX extends Application {
             // pendant la partie : on laisse continuer, le rafraîchissement appellera mettreAJourInfo
         }
 
+        if (commande.equals("FIN_MANCHE")) {
+            mancheACommencer = true;
+        }
+        if (commande.equals("A_TOI_DE_JOUER")) {
+            if (mancheACommencer) {
+                numeroManche++;
+                numeroTour = 0;
+                historique.ajouterNouvelleManche(numeroManche);
+                mancheACommencer = false;
+            }
+            numeroTour++;
+            historique.ajouterNouveauTour(numeroTour);
+            historiqueVue.rafraichir();
+        }
+
         if (plateau != null) {
             boolean finEtape = commande.equals("SCORES") && valeurAAnimer != -1;
             
             if (finEtape) {
                 plateau.rafraichir(new Carte(valeurAAnimer));
+                noterEtape();
             } else {
                 plateau.rafraichir();
             }
@@ -166,6 +192,8 @@ public class ApplicationReseauFX extends Application {
     private void creerEcranJeu() {
         info = new Label("La partie commence !");
         info.getStyleClass().add("texte-table");
+        historique = new Historique();
+        historiqueVue = new HistoriqueVue(historique);
 
         scores = new ScoresVue(etat);
         plateau = new PlateauVue(etat, numeroSerie -> { 
@@ -177,15 +205,22 @@ public class ApplicationReseauFX extends Application {
             mettreAJourInfo();
         });
         plateau.setPadding(new Insets(20));
-        mainVue = new MainVue(etat, numero -> {
-            if (!etat.estMonTour()) {
-                return;
+
+        plateau.setOnDragOver(e -> {
+            if (mainVue.getChildren().contains(e.getGestureSource())) {
+                e.acceptTransferModes(TransferMode.MOVE);
             }
-            Carte choisie = etat.getMaMain().getCarte(numero);
-            connexion.envoyer("CARTE " + choisie.getValeur());
-            etat.aJoueUneCarte();
-            mettreAJourInfo();
-        });  
+            e.consume();
+        });
+
+        plateau.setOnDragDropped(e -> {
+            int numero = Integer.parseInt(e.getDragboard().getString());
+            jouerCarte(numero);
+            e.setDropCompleted(true);
+            e.consume();
+        });
+
+        mainVue = new MainVue(etat, numero -> jouerCarte(numero));  
         
 
         BorderPane ecran = new BorderPane();
@@ -193,7 +228,7 @@ public class ApplicationReseauFX extends Application {
         ecran.setTop(info);
         ecran.setCenter(plateau);
         ecran.setBottom(mainVue);
-        ecran.setRight(scores);
+        ecran.setRight(new VBox(15, scores, historiqueVue));
 
         ecran.getStyleClass().add("table");
 
@@ -251,5 +286,26 @@ public class ApplicationReseauFX extends Application {
 
     public static void main(String[] args) {
         launch(args);
+    }
+
+    private void noterEtape() {
+        historique.ajouterPose(etat.getNom(poseurAAnimer), valeurAAnimer);
+        if (ramasseur != -1) {
+            historique.ajouterRamassage(etat.getNom(ramasseur), gain);
+            sons.jouerRamassage();
+        } else {
+            sons.jouerPose();
+        }
+        historiqueVue.rafraichir();
+    }
+
+    private void jouerCarte(int numero) {
+        if (!etat.estMonTour()) {
+            return;
+        }
+        Carte choisie = etat.getMaMain().getCarte(numero);
+        connexion.envoyer("CARTE " + choisie.getValeur());
+        etat.aJoueUneCarte();
+        mettreAJourInfo();
     }
 }

@@ -78,6 +78,8 @@ goto fin
 :enligne
 javac %FXOPT% -d out modele\*.java reseau\*.java vue\*.java client\*.java || goto erreur
 copy /y style.css out\ >nul
+if exist out\sons rmdir /s /q out\sons
+xcopy /y /i sons out\sons >nul
 java %FXRUN% -cp out client.ApplicationReseauFX
 goto fin
 
