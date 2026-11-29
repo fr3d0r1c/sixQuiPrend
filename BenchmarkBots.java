@@ -89,7 +89,7 @@ public class BenchmarkBots {
         int[] victoires = new int[TypeBot.values().length];
 
         for (int i = 0; i < nbParties; i++) {
-            Jeu jeu = new Jeu(participants.length);
+            Jeu jeu = new Jeu();
             for (int j = 0; j < participants.length; j++) {
                 TypeBot type = participants[j];
                 Joueur bot = new Joueur("Bot" + j, true, type);

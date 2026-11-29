@@ -2,12 +2,13 @@
 
 ## Présentation
 
-Adaptation en Java du jeu de cartes **6 qui prend !** (Wolfgang Kramer, 1994). À chaque tour, les joueurs posent une carte en même temps. Les cartes viennent compléter quatre séries, et celui qui pose la 6e carte d'une série la ramasse avec toutes ses têtes de bœuf. La partie s'arrête dès qu'un joueur dépasse 66 têtes, et c'est le joueur qui en a le moins qui gagne.
+Adaptation en Java du jeu de cartes **6 qui prend !** (Wolfgang Kramer, 1994). À chaque tour, les joueurs posent une carte en même temps. Les cartes viennent compléter quatre séries, et celui qui pose la 6e carte d'une série la ramasse avec toutes ses têtes de bœuf. La partie s'arrête dès qu'un joueur dépasse 66 têtes (seuil réglable), et c'est le joueur qui en a le moins qui gagne.
 
 Ce projet a été réalisé dans le cadre du cours de programmation orientée objet en Java à l'esaip.
 
 - La **V1** correspond à la version rendue pour le TP : le jeu complet en console.
 - La **V2** ajoute quatre niveaux de bots avec un benchmark, une **interface graphique JavaFX** animée, et un **mode multijoueur en ligne** (client-serveur en TCP, jouable entre plusieurs PC).
+- La **V3** (en cours) ajoute un bot **EXPERT** qui simule la suite de la manche (méthode de Monte-Carlo), et des **options de partie** : seuil de fin, variante tactique et niveau des bots en ligne.
 
 <!-- Capture d'écran : enregistre une image de partie dans docs/partie-en-ligne.png -->
 ![Une partie en ligne](docs/partie-en-ligne.png)
@@ -26,9 +27,9 @@ Toutes les commandes se tapent à la racine du projet. Le script compile toujour
 | --- | --- |
 | `.\lancer.bat fx` | le jeu graphique en local, contre 1 à 9 bots |
 | `.\lancer.bat console` | le jeu en console (la V1) |
-| `.\lancer.bat tests` | les tests unitaires (`TestJeu`, `TestProtocole`, `TestEtatClient`) |
+| `.\lancer.bat tests` | les tests unitaires (`TestJeu`, `TestProtocole`, `TestEtatClient`, `TestSimulateurTour`) |
 | `.\lancer.bat bench` | le benchmark des bots |
-| `.\lancer.bat serveur H B` | le serveur de jeu en ligne, pour `H` humains et `B` bots |
+| `.\lancer.bat serveur H B [NIVEAU] [SEUIL] [variante]` | le serveur de jeu en ligne, pour `H` humains et `B` bots (voir [Les options de partie](#les-options-de-partie)) |
 | `.\lancer.bat enligne` | le client graphique pour jouer en ligne |
 | `.\lancer.bat auto PSEUDO` | un client automatique (il joue toujours sa première carte), pratique pour les tests |
 | `.\lancer.bat texte [adresse]` | un client en mode texte, pour taper les messages du protocole à la main |
@@ -38,11 +39,31 @@ Sans argument, `.\lancer.bat` affiche la liste des cibles.
 
 ## Le jeu graphique (JavaFX)
 
-- **Écran d'accueil** : choix du nombre de bots (1 à 9) et de leur niveau.
+- **Écran d'accueil** : choix du nombre de bots (1 à 9), de leur niveau, du seuil de fin de partie et de la variante tactique. Les réglages sont conservés quand on revient à l'accueil pour rejouer.
 - **La table** : les quatre séries au centre, la main du joueur en bas et les scores à droite, avec une couleur par joueur.
 - **Les tours animés** : les cartes se posent une par une, dans l'ordre croissant. Chaque carte du dernier tour a un **halo** à la couleur du joueur qui l'a posée, et une bulle d'aide indique son nom au survol.
 - **Les ramassages** : un « +N 🐮 » monte sur la ligne du joueur qui ramasse. Quand la carte du joueur est trop petite, les séries s'éclairent et il clique sur celle qu'il veut ramasser.
 - **La fin de partie** : un écran affiche le classement, avec un bouton pour revenir à l'accueil et un bouton pour quitter.
+
+## Les options de partie
+
+| Option | Valeur par défaut | Effet |
+| --- | --- | --- |
+| Seuil de fin | 66 | la partie s'arrête dès qu'un joueur **dépasse** ce nombre de têtes |
+| Variante tactique | non | on ne joue qu'avec les cartes de **1 à 10 × nombre de joueurs + 4** (34 cartes à 3 joueurs). Toutes les cartes sont distribuées : chaque carte qu'on n'a pas vue est forcément dans la main d'un adversaire |
+| Niveau des bots (en ligne) | MOYEN | le niveau des bots ajoutés par le serveur, et de ceux qui remplacent un joueur déconnecté |
+
+En local, ces options se choisissent sur l'écran d'accueil. En ligne, elles se passent au serveur, après le nombre d'humains et de bots. Elles sont toutes facultatives, et le niveau ne tient pas compte des majuscules :
+
+```text
+.\lancer.bat serveur 2 3                          (MOYEN, seuil 66, sans variante)
+.\lancer.bat serveur 2 3 expert                   (bots EXPERT)
+.\lancer.bat serveur 1 1 expert 30 variante       (bots EXPERT, seuil 30, variante tactique)
+```
+
+Au démarrage, le serveur affiche les options qu'il a comprises. Une option invalide (niveau inconnu, seuil nul ou négatif) arrête le serveur avec un message clair qui rappelle les niveaux possibles.
+
+Dans le code, les options sont regroupées dans la classe `OptionsPartie`, que l'on passe au constructeur de `Jeu`. Le constructeur sans argument utilise les règles officielles.
 
 ## Le jeu en ligne
 
@@ -51,7 +72,7 @@ Sans argument, `.\lancer.bat` affiche la liste des cibles.
 1. Dans un premier terminal : `.\lancer.bat serveur 2 2` (2 humains et 2 bots).
 2. Dans deux autres terminaux : `.\lancer.bat enligne`, puis garder l'adresse `localhost`, choisir un pseudo et cliquer sur « Rejoindre ».
 
-La partie démarre quand tous les humains attendus sont connectés. Le serveur complète ensuite avec les bots (niveau MOYEN) et enchaîne les manches tout seul.
+La partie démarre quand tous les humains attendus sont connectés. Le serveur complète ensuite avec les bots (du niveau choisi au lancement) et enchaîne les manches tout seul.
 
 ### Jouer entre deux PC du réseau local
 
@@ -61,7 +82,7 @@ Le serveur n'utilise aucune classe de JavaFX : il peut donc tourner sur une mach
 
 ```bash
 javac -d out modele/*.java reseau/*.java
-java -cp out reseau.ServeurJeu 2 2
+java -cp out reseau.ServeurJeu 2 2                  # options facultatives : NIVEAU SEUIL variante
 ```
 
 - Le serveur écoute sur le **port TCP 5555**, sur toutes les interfaces.
@@ -87,6 +108,7 @@ Les clients n'ouvrent que des connexions **sortantes** : il n'y a rien à ouvrir
 | Pseudo vide, trop long ou déjà pris (sans tenir compte des majuscules) | Le serveur refuse avec un message d'erreur. Le joueur peut réessayer sur la même connexion. |
 | Serveur injoignable | L'écran de connexion l'indique, et on peut recliquer une fois le serveur lancé. |
 | Message invalide (carte absente de la main, mauvais numéro de série, commande inconnue…) | Le serveur répond `ERREUR` et ignore le message : **le serveur ne fait jamais confiance au client**. |
+| Option de lancement invalide | Le serveur ne démarre pas et affiche un message clair, avec la liste des niveaux possibles. |
 
 ### Le protocole
 
@@ -120,6 +142,8 @@ Les messages sont des lignes de texte. Le premier mot est la commande et la suit
 
 **Déroulement d'un tour.** Quand tous les humains ont joué leur carte, le serveur pose les cartes une par une. Après **chaque** étape, il envoie `POSE`, éventuellement `RAMASSE`, puis `SERIES` et `SCORES`. Le client range les messages dans une **file d'attente** et fait une courte pause à la fin de chaque étape : c'est ce qui lui permet de rejouer les animations du tour carte par carte, comme en local.
 
+Les options de partie n'ont demandé **aucun nouveau message** : c'est le serveur qui crée la partie et applique les règles, les clients se contentent d'afficher ce qu'il leur envoie.
+
 ## Les bots
 
 | Bot | Stratégie |
@@ -128,21 +152,44 @@ Les messages sont des lignes de texte. Le premier mot est la commande et la suit
 | FACILE | Joue toujours sa plus petite carte. Quand il doit ramasser, il choisit la série qui contient le moins de têtes. |
 | MOYEN | Joue la carte la plus proche de la fin d'une série, en écartant les cartes dangereuses (trop petites, ou qui seraient la 6e carte). Si toutes ses cartes sont dangereuses, il joue la plus petite. |
 | DIFFICILE | Donne à chaque carte une **note de risque** : écart avec la série ÷ places restantes dans la série. Une carte qui suit de près une série presque vide est sûre, alors qu'une carte éloignée d'une série presque pleine risque d'être devancée. Il joue la carte la moins risquée. Si toutes ses cartes sont dangereuses, il joue celle qui lui fera ramasser le moins de têtes. |
+| EXPERT | **Simule la suite de la manche.** Il retient les cartes déjà vues pendant la manche, et en déduit celles qui peuvent être chez ses adversaires. Pour chaque carte de sa main, il joue 100 fins de manche imaginaires : les cartes inconnues sont distribuées au hasard, et les adversaires simulés jouent comme MOYEN. Il garde la carte qui coûte le moins de têtes en moyenne, et départage les égalités avec la note de risque de DIFFICILE. |
+
+### Comment l'EXPERT est devenu fort
+
+L'EXPERT a été construit par étapes, en relançant le benchmark après chacune. Cette démarche a permis de comprendre un paradoxe : la première version gagnait le tournoi, mais **perdait ses duels**.
+
+| Étape | Ce qui change | Tournoi (victoires sur 1000) | EXPERT vs MOYEN | EXPERT vs DIFFICILE |
+| --- | --- | --- | --- | --- |
+| 3.1c | Simulation du tour en cours seulement, avec des adversaires qui jouent au hasard | 381 | 441 - 551 | 384 - 613 |
+| 3.1d-1 | Départage des égalités avec la note de risque | 441 | 545 - 451 | 517 - 470 |
+| 3.1d-2 | Adversaires simulés réalistes (ils jouent comme MOYEN) | 454 | 590 - 403 | 569 - 423 |
+| 3.1d-3 | Simulation **jusqu'à la fin de la manche** (`EtatSimule`) | 445 | 958 - 41 | 946 - 53 |
+
+- **Le départage** compte beaucoup : quand plusieurs cartes ne coûtent rien ce tour-ci, il faut jouer d'abord celle qui risque de devenir dangereuse.
+- **Des adversaires réalistes** rendent les simulations crédibles : un adversaire qui joue au hasard ne remplit pas les séries comme un vrai joueur.
+- **Voir jusqu'à la fin de la manche** fait la plus grosse différence : une carte inoffensive maintenant peut devenir impossible à placer trois tours plus tard. La simulation travaille sur une copie légère de la table (`EtatSimule`, des tableaux d'entiers), qui ne modifie jamais la vraie partie.
+
+**Contrôle d'intégrité.** Deux EXPERT l'un contre l'autre donnent **510 - 481** : environ 50/50, ce qui confirme que la position dans la partie ne donne aucun avantage caché.
+
+**En variante tactique à 2 joueurs**, toutes les cartes sont distribuées : les cartes que l'EXPERT n'a pas vues sont exactement la main de son adversaire. Ses simulations ne devinent plus rien, elles calculent sur la vraie main.
 
 ## Résultats du benchmark
 
 Les chiffres varient légèrement d'une exécution à l'autre (de quelques pour cent), mais le classement reste le même.
 
-### Tournoi à 4 bots (1000 parties)
+### Tournoi à 5 bots (1000 parties)
 
-| Bot | Victoires | Score moyen (têtes) |
-| --- | --- | --- |
-| DIFFICILE | 529 | 27,3 |
-| MOYEN | 409 | 31,2 |
-| FACILE | 28 | 59,6 |
-| ALEATOIRE | 10 | 71,2 |
+| Bot | Victoires |
+| --- | --- |
+| EXPERT | 445 |
+| DIFFICILE | 262 |
+| MOYEN | 239 |
+| FACILE | 16 |
+| ALEATOIRE | 7 |
 
-Il y a eu 24 parties terminées sur une égalité pour la première place. Elles ne sont attribuées à aucun bot.
+Les 31 parties restantes se sont terminées sur une égalité pour la première place. L'EXPERT termine avec **25,2 têtes en moyenne**.
+
+À 5 joueurs, l'EXPERT ne gagne « que » 45 % des parties. Avec autant d'adversaires, il y a beaucoup plus de cartes inconnues, et une manche contient une grande part de hasard qu'aucune stratégie ne peut supprimer.
 
 ### Duels (1000 parties chacun)
 
@@ -154,12 +201,17 @@ Il y a eu 24 parties terminées sur une égalité pour la première place. Elles
 | FACILE vs MOYEN | 51 - 947 | 2 |
 | FACILE vs DIFFICILE | 28 - 969 | 3 |
 | MOYEN vs DIFFICILE | 457 - 542 | 1 |
+| ALEATOIRE vs EXPERT | 1 - 999 | 0 |
+| FACILE vs EXPERT | 1 - 999 | 0 |
+| MOYEN vs EXPERT | 41 - 958 | 1 |
+| DIFFICILE vs EXPERT | 53 - 946 | 1 |
 
 **Analyse :**
 
 - **La hiérarchie est respectée dans tous les duels** : chaque niveau bat tous les niveaux inférieurs.
 - **Le plus grand écart sépare FACILE et MOYEN.** Éviter les cartes dangereuses compte beaucoup plus que jouer petit.
-- **Le duel MOYEN contre DIFFICILE est le plus serré.** À deux joueurs, les séries se remplissent moins vite, donc les 6e cartes sont plus rares. Or c'est justement là que la note de risque de DIFFICILE fait la différence. À 4 joueurs, l'écart est plus net : 12 points (53 % contre 41 %), contre 8 points en duel (54 % contre 46 %).
+- **Le duel MOYEN contre DIFFICILE est le plus serré.** À deux joueurs, les séries se remplissent moins vite, donc les 6e cartes sont plus rares. Or c'est justement là que la note de risque de DIFFICILE fait la différence.
+- **L'EXPERT écrase tout le monde en duel (environ 95 %)**, alors qu'il gagne moins de la moitié des parties à 5. À deux joueurs, il n'y a qu'un adversaire à deviner, et la simulation colle presque parfaitement à la réalité.
 
 ## Architecture
 
@@ -171,13 +223,16 @@ sixQuiPrend/
 ├── lancer.bat              compile et lance chaque partie du projet
 ├── style.css               le style de l'interface graphique (table, cartes, halos, couleurs)
 ├── modele/                 les règles du jeu, sans aucun affichage
-│   ├── Jeu.java                déroulement d'un tour (étape par étape), d'une manche et d'une partie
+│   ├── Jeu.java                déroulement d'un tour (étape par étape), d'une manche et d'une partie, mémoire des cartes vues
+│   ├── OptionsPartie.java      seuil de fin et variante tactique
 │   ├── InfosPartie.java        ce qu'une vue a besoin de savoir sur une partie (interface)
 │   ├── EtatTour.java           CARTE_POSEE, ATTENTE_CHOIX ou TOUR_FINI
 │   ├── Carte, Serie, Main, Pile, Pioche, Joueur, CarteJouee
-│   ├── TypeBot.java            les 4 niveaux de bots (enum)
+│   ├── TypeBot.java            les 5 niveaux de bots (enum)
 │   ├── StrategieBot.java       interface commune à tous les bots
-│   └── BotAleatoire, BotFacile, BotMoyen, BotDifficile
+│   ├── BotAleatoire, BotFacile, BotMoyen, BotDifficile, BotExpert
+│   ├── EtatSimule.java         copie légère de la table pour les simulations de l'EXPERT
+│   └── SimulateurTour.java     calcule le coût d'une carte sur un tour simulé
 ├── vue/                    les composants JavaFX
 │   └── CarteVue, PlateauVue, MainVue, ScoresVue, FinPartieVue
 ├── reseau/                 le serveur et le protocole
@@ -201,7 +256,7 @@ sixQuiPrend/
 1. créer une classe `BotXxx implements StrategieBot` ;
 2. ajouter la valeur dans `TypeBot` et une ligne dans sa méthode `creerStrategie()`.
 
-Il n'y a aucune modification à faire dans `Jeu`. Le benchmark prend automatiquement en compte le nouveau bot dans les duels. La même idée permet de **remplacer un joueur déconnecté par un bot** en cours de partie : il suffit de lui donner une stratégie.
+Il n'y a aucune modification à faire dans `Jeu`. C'est ainsi que l'EXPERT a été ajouté : le benchmark, l'écran d'accueil et le serveur l'ont proposé automatiquement. La même idée permet de **remplacer un joueur déconnecté par un bot** en cours de partie : il suffit de lui donner une stratégie.
 
 **Les mêmes vues en local et en ligne.** Les vues (`PlateauVue`, `MainVue`, `ScoresVue`) ne dépendent pas de `Jeu` mais de l'interface `InfosPartie`. Deux classes l'implémentent :
 
@@ -212,9 +267,12 @@ Les vues affichent donc l'une ou l'autre sans changer une ligne de leur code.
 
 **Le serveur décide.** En ligne, le client ne fait qu'envoyer des demandes (`CARTE`, `SERIE`) et afficher ce que le serveur lui renvoie. Il ne retire même pas lui-même la carte jouée de sa main : il attend le message `MAIN` du serveur. Toutes les règles sont appliquées **une seule fois**, côté serveur, ce qui évite que les joueurs se retrouvent avec des états différents.
 
+**Pas de nombres magiques.** Les valeurs des règles ont un nom et ne sont écrites qu'une fois : `OptionsPartie.SEUIL_DEFAUT` (66) et `Pioche.NB_CARTES_MAX` (104). La pioche connaît son propre nombre de cartes (`getNombreCartes()`), ce qui a permis d'ajouter la variante tactique sans toucher au reste des règles.
+
 ## Tests
 
-- `test.TestJeu` : les règles, les bots, le tour étape par étape, le contrat `InfosPartie` et le remplacement d'un joueur par un bot (120 tests).
+- `test.TestJeu` : les règles, les bots (dont l'EXPERT et ses adversaires simulés), le tour étape par étape, la mémoire des cartes vues, les options de partie, la variante tactique et le remplacement d'un joueur par un bot (152 tests).
+- `test.TestSimulateurTour` : le coût d'une carte sur un tour simulé, et la vérification que la simulation ne modifie pas la vraie partie (6 tests).
 - `test.TestProtocole` : l'encodage et le décodage de chaque message, avec des tests d'aller-retour (25 tests).
 - `test.TestEtatClient` : la reconstruction de la partie côté client à partir des messages reçus (18 tests).
 - Une classe de test par classe du modèle : `TestCarte`, `TestSerie`, `TestMain`, `TestPile`, `TestPioche` et `TestJoueur`.
@@ -222,8 +280,12 @@ Les vues affichent donc l'une ou l'autre sans changer une ligne de leur code.
 ## Versions
 
 - **v1** (tag git `v1`) : version rendue pour le TP. Jeu complet en console contre des bots aléatoires.
-- **v2** :
+- **v2** (tag git `v2`) :
   - les règles sont extraites dans `Jeu` et testées ;
   - quatre niveaux de bots, un benchmark et une stratégie par classe (`StrategieBot`) ;
   - une interface graphique JavaFX : table de jeu, tours animés carte par carte, halos de couleur par joueur, gains animés et écran de fin de partie ;
   - le multijoueur en ligne : serveur TCP multi-thread, protocole texte, client graphique avec les mêmes vues que le jeu local, remplacement des joueurs déconnectés par des bots, et parties testées entre deux PC du réseau local.
+- **v3** (en cours) :
+  - un bot EXPERT : mémoire des cartes vues, simulations de Monte-Carlo jusqu'à la fin de la manche, adversaires simulés réalistes ;
+  - des options de partie : seuil de fin configurable, variante tactique, niveau des bots en ligne, réglables depuis l'écran d'accueil et au lancement du serveur ;
+  - à venir : confort de jeu (glisser-déposer, historique, sons), statistiques sauvegardées, et améliorations du jeu en ligne (délai de jeu, chat, rejouer sans relancer le serveur).
