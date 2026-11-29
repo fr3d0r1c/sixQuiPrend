@@ -10,6 +10,7 @@ import modele.Carte;
 import modele.EtatTour;
 import modele.Jeu;
 import modele.Joueur;
+import modele.OptionsPartie;
 import modele.TypeBot;
 
 public class ServeurJeu {
@@ -19,24 +20,51 @@ public class ServeurJeu {
 
     private final int nbHumains;
     private final int nbBots;
+    private final TypeBot niveauBots;
+    private final OptionsPartie options;
     private final Jeu jeu;
 
-    public ServeurJeu(int nbHumains, int nbBots) {
+    public ServeurJeu(int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options) {
         this.nbHumains = nbHumains;
         this.nbBots = nbBots;
-        this.jeu = new Jeu();
+        this.niveauBots = niveauBots;
+        this.options = options;
+        this.jeu = new Jeu(options);
     }
 
     public static void main(String[] args) throws IOException {
         int nbHumains = Integer.parseInt(args[0]);
         int nbBots = Integer.parseInt(args[1]);
-        new ServeurJeu(nbHumains, nbBots).demarrer();
+
+        TypeBot niveau = TypeBot.MOYEN;
+        int seuil = OptionsPartie.SEUIL_DEFAUT;
+        boolean variante = false;
+        OptionsPartie options;
+
+        try {
+            if (args.length > 2) {
+            niveau = TypeBot.valueOf(args[2].toUpperCase());
+            }
+            if (args.length > 3) {
+                seuil = Integer.parseInt(args[3]);
+            }
+            if (args.length > 4) {
+                variante = args[4].equalsIgnoreCase("variante");
+            }
+            options = new OptionsPartie(seuil, variante);
+        } catch (IllegalArgumentException e) {
+            System.out.println("Option invalide : " + e.getMessage());
+            System.out.println("Niveaux possibles : " + java.util.Arrays.toString(TypeBot.values()));
+            return;
+        }
+
+        new ServeurJeu(nbHumains, nbBots, niveau, options).demarrer();
     }
 
     private void demarrer() throws IOException {
         try (ServerSocket serveur = new ServerSocket(PORT)) {
             System.out.println("Serveur de jeu sur le port " + PORT
-                + " (" + nbHumains + " humains, " + nbBots + " bots)");
+                + " (" + nbHumains + " humains, " + nbBots + " bots, " + "niveau " + niveauBots + ", seuil " + options.getSeuil() + ", variante : " + (options.estVarianteTactique() ? "oui" : "non") + ")");
             while (true) {
                 Socket socket = serveur.accept();
                 ClientJeu client = new ClientJeu(socket, this);
@@ -59,7 +87,7 @@ public class ServeurJeu {
         }
 
         System.out.println(joueur.getNom() + " est parti : un bot prend sa place");
-        joueur.devenirBot(TypeBot.MOYEN);
+        joueur.devenirBot(niveauBots);
         diffuser(Protocole.encoderJoueurs(jeu));
 
         boolean partieCommencee = jeu.getNombreJoueurs() == nbHumains + nbBots;
@@ -127,7 +155,7 @@ public class ServeurJeu {
         // 3. le dernier humain attendu est arrivé : on complète avec les bots, puis on prévient tout le monde
         if (jeu.getNombreJoueurs() == nbHumains) {
             for (int i = 1; i <= nbBots; i++) {
-                jeu.ajouterJoueur(new Joueur("Bot " + i, true, TypeBot.MOYEN));
+                jeu.ajouterJoueur(new Joueur("Bot " + i, true, niveauBots));
             }
             diffuser(Protocole.encoderJoueurs(jeu));
              demarrerManche();

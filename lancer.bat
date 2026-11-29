@@ -48,9 +48,9 @@ java %FXRUN% -cp out ApplicationFX
 goto fin
 
 :serveur
-rem exemple : .\lancer.bat serveur 2 3   (2 humains, 3 bots)
+rem exemple : .\lancer.bat serveur 2 3 EXPERT 70 variante   (2 humains, 3 bots, niveau EXPERT, seuil 70, variante : true)
 javac -d out modele\*.java reseau\*.java || goto erreur
-java -cp out reseau.ServeurJeu %2 %3
+java -cp out reseau.ServeurJeu %2 %3 %4 %5 %6
 goto fin
 
 :texte
@@ -80,11 +80,12 @@ goto fin
 echo.
 echo Utilisation : .\lancer.bat ^<cible^> [arguments]
 echo.
-echo   tests              tests unitaires (TestJeu, TestProtocole, TestEtatClient)
+echo   tests              tests unitaires (TestJeu, TestProtocole, TestEtatClient, TestSimulateurTour)
 echo   console            le jeu en console
 echo   bench              le benchmark des bots
 echo   fx                 le jeu graphique en local
-echo   serveur H B        le serveur de jeu (H humains, B bots)
+echo   serveur H B  [NIVEAU]  [SEUIL] [variante]     
+echo                        le serveur de jeu (H humains, B bots)
 echo   texte [adresse]    un client a la main
 echo   auto PSEUDO        un client automatique
 echo   clientfx           le client graphique en reseau
