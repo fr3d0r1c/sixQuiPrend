@@ -97,4 +97,14 @@ public class Statistiques {
         }
     }
 
+    public Statistiques pourRegles(int seuil, boolean variante) {
+        Statistiques filtrees = new Statistiques();
+        for (ResultatPartie r : resultats) {
+            if (r.getSeuil() == seuil && r.estVariante() == variante) {
+                filtrees.ajouter(r);
+            }
+        }
+        return filtrees;
+    }
+
 }
