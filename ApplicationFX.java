@@ -15,6 +15,8 @@ import vue.*;
 import javafx.scene.Parent;
 import javafx.animation.PauseTransition;
 import javafx.scene.input.*;
+import java.nio.file.*;
+import java.time.LocalDate;
 
 public class ApplicationFX extends javafx.application.Application {
     
@@ -38,12 +40,20 @@ public class ApplicationFX extends javafx.application.Application {
 
     private Joueur moi;
     private Sons sons;
+    private TypeBot niveau;
+    private int nbBots;
+
+    private static final Path FICHIER_STATS = Path.of("stats.txt");
+    private Statistiques stats;
+
+    private StatsVue statsVue;
     
     // ===== MÉTHODE 1 : construire l'écran =====
     @Override
     public void start(Stage fenetre) {
         this.fenetre = fenetre;
         sons = new Sons();
+        stats = Statistiques.charger(FICHIER_STATS);
         sceneAccueil = creerAccueil();
         fenetre.setTitle("Six qui prend");
         fenetre.setScene(sceneAccueil);
@@ -54,8 +64,8 @@ public class ApplicationFX extends javafx.application.Application {
         Label titre = new Label("Six qui prend");
         titre.getStyleClass().add("titre-accueil");
         titre.getStyleClass().add("texte-table");
-        Label nbBots = new Label("Nombre de bots : ");
-        nbBots.getStyleClass().add("texte-table");
+        Label labelNbBots = new Label("Nombre de bots : ");
+        labelNbBots.getStyleClass().add("texte-table");
         Label niveauBots = new Label("Niveau de bots : ");
         niveauBots.getStyleClass().add("texte-table");
         Label seuil = new Label("Fin de partie à (têtes) : ");
@@ -79,17 +89,20 @@ public class ApplicationFX extends javafx.application.Application {
         Button boutonJouer = new Button("Jouer");
         boutonJouer.setOnAction(e -> {
             OptionsPartie options = new OptionsPartie(spinnerSeuil.getValue(), caseVariante.isSelected());
-            lancerPartie(choixNbBots.getValue(), choixNiveau.getValue(), options);
             sons.setActifs(caseSons.isSelected());
+            lancerPartie(choixNbBots.getValue(), choixNiveau.getValue(), options);
         });
+
+        statsVue = new StatsVue(stats);
 
         VBox racine = new VBox(15,
             titre,
-            nbBots, choixNbBots,
+            labelNbBots, choixNbBots,
             niveauBots, choixNiveau,
             seuil, spinnerSeuil,
             caseVariante,
             caseSons,
+            statsVue,
             boutonJouer);
         racine.setAlignment(Pos.CENTER);
 
@@ -108,6 +121,8 @@ public class ApplicationFX extends javafx.application.Application {
         jeu = new Jeu(options);
         moi = new Joueur("Moi", false);                             
         jeu.ajouterJoueur(moi);
+        this.nbBots = nbBots;
+        this.niveau = niveau;
 
         for (int i = 1; i <= nbBots; i++) {
             jeu.ajouterJoueur(new Joueur("Bot " + i, true, niveau));
@@ -203,6 +218,9 @@ public class ApplicationFX extends javafx.application.Application {
         scores.rafraichir();
 
         if (jeu.estFinie()) {
+            boolean victoire = !jeu.estEgalite() && jeu.trouverGagnant() == moi;
+            ResultatPartie resultat = new ResultatPartie(LocalDate.now(), niveau, nbBots, moi.getNombreDePoints(), victoire);
+            stats.enregistrer(resultat, FICHIER_STATS);
             if (jeu.estEgalite()) {
                 info.setText("Partie terminée : égalité !");
             } else {
@@ -210,7 +228,10 @@ public class ApplicationFX extends javafx.application.Application {
                 info.setText("Partie terminée : " + gagnant.getNom() + " gagne avec " + gagnant.getNombreDePoints() + " têtes !");
             }
             FinPartieVue fin = new FinPartieVue(jeu, jeu.getClassementPositions(),
-                () -> fenetre.setScene(sceneAccueil),
+                () -> {
+                    statsVue.rafraichir();
+                    fenetre.setScene(sceneAccueil);
+                },
                 () -> fenetre.close());
             racineJeu.getChildren().add(fin);
         } else {
