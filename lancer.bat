@@ -6,8 +6,8 @@ rem ============================================================
 
 rem --- le chemin de JavaFX (a adapter si tu changes de version) ---
 set FX=C:\javafx-sdk-27.0.1.1\lib
-set FXOPT=--module-path "%FX%" --add-modules javafx.controls
-set FXRUN=%FXOPT% --enable-native-access=javafx.graphics
+set FXOPT=--module-path "%FX%" --add-modules javafx.controls,javafx.media
+set FXRUN=%FXOPT% --enable-native-access=javafx.graphics,javafx.media
 
 rem --- on se place toujours a la racine du projet ---
 cd /d "%~dp0"
@@ -45,6 +45,8 @@ goto fin
 :fx
 javac %FXOPT% -d out modele\*.java vue\*.java ApplicationFX.java || goto erreur
 copy /y style.css out\ >nul
+if exist out\sons rmdir /s /q out\sons
+xcopy /y /i sons out\sons >nul
 java %FXRUN% -cp out ApplicationFX
 goto fin
 
@@ -81,7 +83,7 @@ goto fin
 echo.
 echo Utilisation : .\lancer.bat ^<cible^> [arguments]
 echo.
-echo   tests              tests unitaires (TestJeu, TestProtocole, TestEtatClient, TestSimulateurTour)
+echo   tests              tests unitaires (TestJeu, TestProtocole, TestEtatClient, TestSimulateurTour, TestHistorique)
 echo   console            le jeu en console
 echo   bench              le benchmark des bots
 echo   fx                 le jeu graphique en local

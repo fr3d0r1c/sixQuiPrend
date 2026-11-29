@@ -37,11 +37,13 @@ public class ApplicationFX extends javafx.application.Application {
     private int numeroTour;
 
     private Joueur moi;
+    private Sons sons;
     
     // ===== MÉTHODE 1 : construire l'écran =====
     @Override
     public void start(Stage fenetre) {
         this.fenetre = fenetre;
+        sons = new Sons();
         sceneAccueil = creerAccueil();
         fenetre.setTitle("Six qui prend");
         fenetre.setScene(sceneAccueil);
@@ -70,10 +72,15 @@ public class ApplicationFX extends javafx.application.Application {
         CheckBox caseVariante = new CheckBox("Variante tactique (moins de cartes)");
         caseVariante.getStyleClass().add("texte-table");
 
+        CheckBox caseSons = new CheckBox("Sons activés");
+        caseSons.setSelected(true);
+        caseSons.getStyleClass().add("texte-table");
+
         Button boutonJouer = new Button("Jouer");
         boutonJouer.setOnAction(e -> {
             OptionsPartie options = new OptionsPartie(spinnerSeuil.getValue(), caseVariante.isSelected());
             lancerPartie(choixNbBots.getValue(), choixNiveau.getValue(), options);
+            sons.setActifs(caseSons.isSelected());
         });
 
         VBox racine = new VBox(15,
@@ -82,6 +89,7 @@ public class ApplicationFX extends javafx.application.Application {
             niveauBots, choixNiveau,
             seuil, spinnerSeuil,
             caseVariante,
+            caseSons,
             boutonJouer);
         racine.setAlignment(Pos.CENTER);
 
@@ -247,6 +255,9 @@ public class ApplicationFX extends javafx.application.Application {
         historique.ajouterPose(jeu.getDernierPoseur().getNom(), jeu.getDerniereCartePosee().getValeur());
         if (jeu.getDernierRamasseur() != null) {
             historique.ajouterRamassage(jeu.getDernierRamasseur().getNom(), jeu.getDernierGain());
+            sons.jouerRamassage();
+        } else {
+            sons.jouerPose();
         }
         historiqueVue.rafraichir();
     }
