@@ -94,6 +94,11 @@ public class ApplicationFX extends javafx.application.Application {
         });
 
         statsVue = new StatsVue(stats);
+        spinnerSeuil.valueProperty().addListener((observable, ancien, nouveau) ->
+                statsVue.changerRegles(nouveau, caseVariante.isSelected()));
+
+        caseVariante.selectedProperty().addListener((observable, ancien, nouveau) ->
+                statsVue.changerRegles(spinnerSeuil.getValue(), nouveau));
 
         VBox racine = new VBox(15,
             titre,
@@ -219,7 +224,7 @@ public class ApplicationFX extends javafx.application.Application {
 
         if (jeu.estFinie()) {
             boolean victoire = !jeu.estEgalite() && jeu.trouverGagnant() == moi;
-            ResultatPartie resultat = new ResultatPartie(LocalDate.now(), niveau, nbBots, moi.getNombreDePoints(), victoire);
+            ResultatPartie resultat = new ResultatPartie(LocalDate.now(), niveau, nbBots, moi.getNombreDePoints(), victoire, jeu.getOptions().getSeuil(), jeu.getOptions().estVarianteTactique());
             stats.enregistrer(resultat, FICHIER_STATS);
             if (jeu.estEgalite()) {
                 info.setText("Partie terminée : égalité !");

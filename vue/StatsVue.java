@@ -2,12 +2,15 @@ package vue;
 
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
+import modele.OptionsPartie;
 import modele.Statistiques;
 import modele.TypeBot;
 import javafx.geometry.Pos;
 
 public class StatsVue extends VBox {
     private final Statistiques stats;
+    private int seuil = OptionsPartie.SEUIL_DEFAUT;
+    private boolean variante = false;
 
     public StatsVue(Statistiques stats) {
         super(4);
@@ -16,27 +19,36 @@ public class StatsVue extends VBox {
         rafraichir();
     }
 
+    public void changerRegles(int seuil, boolean variante) {
+        this.seuil = seuil;
+        this.variante = variante;
+        rafraichir();
+    }
+
     public void rafraichir() {
         getChildren().clear();
-        if (stats.nbParties(null) == 0) {
-            ajouterTexte("Aucune partie jouée pour l'instant");
+        Statistiques filtrees = stats.pourRegles(seuil, variante);
+
+        ajouterTexte("Statistiques : seuil " + seuil + ", " + (variante ? "avec variante" : "sans variante"));
+        if (filtrees.nbParties(null) == 0) {
+            ajouterTexte("Aucune partie jouée avec ces");
             return;
         }
-        ajouterLigne("Toutes les parties", null);
+        ajouterLigne(filtrees, "Toutes les parties", null);
         for (TypeBot niveau : TypeBot.values()) {
-            if (stats.nbParties(niveau) > 0) {
-                ajouterLigne("Contre " + niveau, niveau);
+            if (filtrees.nbParties(niveau) > 0) {
+                ajouterLigne(filtrees, "Contre " + niveau, niveau);
             }
         }
     }
 
-    private void ajouterLigne(String titre, TypeBot niveau) {
-        int parties = stats.nbParties(niveau);
-        int victoires = stats.nbVictoires(niveau);
+    private void ajouterLigne(Statistiques s, String titre, TypeBot niveau) {
+        int parties = s.nbParties(niveau);
+        int victoires = s.nbVictoires(niveau);
         int pourcentage = victoires * 100 / parties;
-        String moyenne = String.format("%.1f", stats.scoreMoyen(niveau));
-        ajouterTexte(titre + " : " + pluriel(parties, "partie") + ", " + victoires + " victoires (" + pourcentage
-                + " %), meilleur score " + stats.meilleurScore(niveau) + ", moyenne " + moyenne);
+        String moyenne = String.format("%.1f", s.scoreMoyen(niveau));
+        ajouterTexte(titre + " : " + pluriel(parties, "partie") + ", " + pluriel(victoires, "victoire") +  " (" + pourcentage
+                + " %), meilleur score " + s.meilleurScore(niveau) + ", moyenne " + moyenne);
     }
 
     private void ajouterTexte(String texte) {
