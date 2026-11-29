@@ -8,6 +8,7 @@ public class TestHistorique {
         monTest.testAjouterPose();
         monTest.testRamassage();
         monTest.testTailleMax(); 
+        monTest.testNouveauTour();
     }
 
     private void testAjouterPose() {
@@ -31,10 +32,19 @@ public class TestHistorique {
         for (int i = 1; i <= Historique.TAILLE_MAX + 10; i++) {
             historique.ajouterPose("Moi", i);
         }
-        Test.test(historique.taille() == Historique.TAILLE_MAX, "On retrouve " + Historique.TAILLE_MAX +  "lignes de pose");
+        Test.test(historique.taille() == Historique.TAILLE_MAX, "On retrouve " + Historique.TAILLE_MAX +  " lignes de pose");
 
         historique.ajouterRamassage("Moi", 5);
         Test.test(historique.getLigne(0).equals("Moi pose 12"), "getLigne(0) n'est plus la pose du 1 : c'est celle de 12");
         Test.test(historique.getLigne(Historique.TAILLE_MAX - 1).equals("Moi ramasse 5 🐮"), "La dernière ligne est la ligne de ramassage");
+    }
+
+    private void testNouveauTour() {
+        Historique historique = new Historique();
+
+        historique.ajouterNouveauTour(3);
+
+        Test.test(historique.taille() == 1, "On retrouve 1 seule ligne dans l'historique");
+        Test.test(historique.getLigne(0).contains("Tour 3"), "La ligne contient Tour 3");
     }
 }

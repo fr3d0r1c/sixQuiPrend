@@ -10,18 +10,10 @@ import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
-import modele.Carte;
-import modele.Jeu;
-import modele.Joueur;
-import modele.OptionsPartie;
-import modele.TypeBot;
-import vue.FinPartieVue;
-import vue.MainVue;
-import vue.PlateauVue;
-import vue.ScoresVue;
+import modele.*;
+import vue.*;
 import javafx.scene.Parent;
 import javafx.animation.PauseTransition;
-import modele.EtatTour;
 
 public class ApplicationFX extends javafx.application.Application {
     
@@ -37,6 +29,11 @@ public class ApplicationFX extends javafx.application.Application {
     private Scene sceneAccueil;
 
     private StackPane racineJeu;
+
+    private Historique historique;
+    private HistoriqueVue historiqueVue;
+    private int numeroManche;
+    private int numeroTour;
     
     // ===== MÉTHODE 1 : construire l'écran =====
     @Override
@@ -90,6 +87,12 @@ public class ApplicationFX extends javafx.application.Application {
         return creerScene(racine);
     }
 
+    private void commencerManche() {
+        numeroTour = 0;
+        historique.ajouterNouvelleManche(numeroManche);
+        historiqueVue.rafraichir();
+    }
+
     private void lancerPartie(int nbBots, TypeBot niveau, OptionsPartie options) {
         jeu = new Jeu(options);                              
         Joueur moi = new Joueur("Moi", false);
@@ -99,6 +102,10 @@ public class ApplicationFX extends javafx.application.Application {
             jeu.ajouterJoueur(new Joueur("Bot " + i, true, niveau));
         }
         jeu.preparerManche();
+        historique = new Historique();
+        historiqueVue = new HistoriqueVue(historique);
+        numeroManche = 1;
+        commencerManche();
 
         scores = new ScoresVue(jeu);
 
@@ -106,11 +113,13 @@ public class ApplicationFX extends javafx.application.Application {
         boutonSuivant.setVisible(false);
         boutonSuivant.setOnAction(e -> {
             jeu.preparerManche();
+            numeroManche++;
+            commencerManche();
             boutonSuivant.setVisible(false);
             mettreAJour(false);
         });
 
-        VBox droite = new VBox(15, scores, boutonSuivant);
+        VBox droite = new VBox(15, scores, historiqueVue, boutonSuivant);
 
         info = new Label("Choisis une carte");
         info.getStyleClass().add("texte-table");
@@ -120,6 +129,7 @@ public class ApplicationFX extends javafx.application.Application {
                 return;
             }
             jeu.ramasserPourHumain(numeroSerie);
+            noterDerniereEtape();
             plateau.rafraichir(jeu.getDerniereCartePosee());
             scores.rafraichir();
             scores.afficherGain(jeu.positionDe(jeu.getDernierRamasseur()), jeu.getDernierGain());
@@ -136,6 +146,8 @@ public class ApplicationFX extends javafx.application.Application {
             mainVue.rafraichir();
             mainVue.setDisable(true);
             info.setText("Les cartes sont posées...");
+            numeroTour++;
+            historique.ajouterNouveauTour(numeroTour);
             animerTour();
         });
 
@@ -207,6 +219,7 @@ public class ApplicationFX extends javafx.application.Application {
         scores.rafraichir();
 
         if (etat == EtatTour.CARTE_POSEE) {
+            noterDerniereEtape();
             int duree = 400;
             if (jeu.getDernierRamasseur() != null) {
                 scores.afficherGain(jeu.positionDe(jeu.getDernierRamasseur()), jeu.getDernierGain());
@@ -220,5 +233,13 @@ public class ApplicationFX extends javafx.application.Application {
         } else {
             mettreAJour(false);
         }
+    }
+
+    private void noterDerniereEtape() {
+        historique.ajouterPose(jeu.getDernierPoseur().getNom(), jeu.getDerniereCartePosee().getValeur());
+        if (jeu.getDernierRamasseur() != null) {
+            historique.ajouterRamassage(jeu.getDernierRamasseur().getNom(), jeu.getDernierGain());
+        }
+        historiqueVue.rafraichir();
     }
 }

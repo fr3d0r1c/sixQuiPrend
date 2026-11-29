@@ -19,6 +19,10 @@ public class Historique {
         ajouter("--- Manche " + numero + " ---");
     }
 
+    public void ajouterNouveauTour(int numero) {
+        ajouter("· Tour " + numero + " ·");
+    }
+
     private void ajouter(String ligne) {
         lignes.add(ligne);
         if (lignes.size() > TAILLE_MAX) {
