@@ -31,7 +31,7 @@ public class StatsVue extends VBox {
 
         ajouterTexte("Statistiques : seuil " + seuil + ", " + (variante ? "avec variante" : "sans variante"));
         if (filtrees.nbParties(null) == 0) {
-            ajouterTexte("Aucune partie jouée avec ces");
+            ajouterTexte("Aucune partie jouée avec ces variantes");
             return;
         }
         ajouterLigne(filtrees, "Toutes les parties", null);

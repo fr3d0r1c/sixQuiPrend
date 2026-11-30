@@ -8,7 +8,7 @@ Ce projet a été réalisé dans le cadre du cours de programmation orientée ob
 
 - La **V1** correspond à la version rendue pour le TP : le jeu complet en console.
 - La **V2** ajoute quatre niveaux de bots avec un benchmark, une **interface graphique JavaFX** animée, et un **mode multijoueur en ligne** (client-serveur en TCP, jouable entre plusieurs PC).
-- La **V3** (en cours) ajoute un bot **EXPERT** qui simule la suite de la manche (méthode de Monte-Carlo), des **options de partie** (seuil de fin, variante tactique, niveau des bots en ligne), du **confort de jeu** (historique, glisser-déposer, sons) et des **statistiques sauvegardées** d'une partie à l'autre.
+- La **V3** ajoute un bot **EXPERT** qui simule la suite de la manche (méthode de Monte-Carlo), des **options de partie** (seuil de fin, variante tactique, niveau des bots en ligne), du **confort de jeu** (historique, glisser-déposer, sons), des **statistiques sauvegardées** d'une partie à l'autre, et un **jeu en ligne complet** : chat, délai de jeu avec compte à rebours, et bouton « Rejouer » sans relancer le serveur.
 
 <!-- Capture d'écran : enregistre une image de partie dans docs/partie-en-ligne.png -->
 ![Une partie en ligne](docs/partie-en-ligne.png)
@@ -27,7 +27,7 @@ Toutes les commandes se tapent à la racine du projet. Le script compile toujour
 | --- | --- |
 | `.\lancer.bat fx` | le jeu graphique en local, contre 1 à 9 bots |
 | `.\lancer.bat console` | le jeu en console (la V1) |
-| `.\lancer.bat tests` | les tests unitaires (`TestJeu`, `TestProtocole`, `TestEtatClient`, `TestSimulateurTour`, `TestHistorique`, `TestResultatPartie`, `TestStatistiques`) |
+| `.\lancer.bat tests` | les tests unitaires (`TestJeu`, `TestProtocole`, `TestEtatClient`, `TestSimulateurTour`, `TestHistorique`, `TestResultatPartie`, `TestStatistiques`, `TestFiltreChat`) |
 | `.\lancer.bat bench` | le benchmark des bots |
 | `.\lancer.bat serveur H B [NIVEAU] [SEUIL] [variante]` | le serveur de jeu en ligne, pour `H` humains et `B` bots (voir [Les options de partie](#les-options-de-partie)) |
 | `.\lancer.bat enligne` | le client graphique pour jouer en ligne |
@@ -68,6 +68,23 @@ Au démarrage, le serveur affiche les options qu'il a comprises. Une option inva
 
 Dans le code, les options sont regroupées dans la classe `OptionsPartie`, que l'on passe au constructeur de `Jeu`. Le constructeur sans argument utilise les règles officielles.
 
+## Les statistiques
+
+À la fin de chaque partie locale, le jeu enregistre une ligne dans le fichier `stats.txt`, à la racine du projet. Ce fichier est propre à chaque joueur : il est ignoré par git (`.gitignore`).
+
+```text
+2026-11-28;EXPERT;3;24;oui;66;non
+```
+
+Les champs sont, dans l'ordre : la date, le niveau des bots, le nombre de bots, le score du joueur, la victoire (`oui`/`non`), le seuil de fin et la variante tactique (`oui`/`non`).
+
+- **Une victoire**, c'est finir **seul** à la première place : une première place ex aequo avec un bot ne compte pas.
+- **L'accueil affiche les statistiques des règles choisies.** Une partie à 30 têtes ne se compare pas à une partie à 66 : quand on change le seuil ou la variante sur l'écran d'accueil, les statistiques se mettent à jour aussitôt. Pour ces règles, l'accueil affiche le total puis une ligne par niveau de bots rencontré : nombre de parties, victoires (et leur pourcentage), meilleur score et score moyen.
+- **Les anciennes lignes restent lisibles.** Les lignes à 5 champs, écrites avant l'ajout des options, sont comptées avec les règles par défaut (seuil 66, sans variante).
+- **Un fichier abîmé n'empêche pas de jouer.** Une ligne invalide (champ manquant, date ou niveau incorrect, autre chose que `oui`/`non`) est ignorée avec un message « Ligne ignorée » dans le terminal, et les autres lignes sont lues normalement. Si le fichier n'existe pas encore, les statistiques sont simplement vides.
+
+Dans le code, `ResultatPartie` représente une partie (avec `versLigne()` et `depuisLigne()` pour passer du texte à l'objet), et `Statistiques` fait les calculs. Sa méthode `pourRegles(seuil, variante)` renvoie de nouvelles statistiques qui ne contiennent que les parties jouées avec ces règles.
+
 ## Le jeu en ligne
 
 ### Jouer sur un seul PC
@@ -102,15 +119,24 @@ Test-NetConnection 192.168.1.133 -Port 5555     # doit afficher TcpTestSucceeded
 
 Les clients n'ouvrent que des connexions **sortantes** : il n'y a rien à ouvrir dans le pare-feu des machines joueurs.
 
+### Pendant la partie en ligne
+
+- **Le même confort qu'en local** : l'historique des poses et des ramassages, le glisser-déposer des cartes et les sons fonctionnent aussi dans le client en ligne.
+- **Le chat** : une zone de saisie sous l'historique permet d'écrire aux autres joueurs, et les messages s'affichent dans l'historique (« 💬 alice : bien joué »). Le serveur refuse les messages vides ou de plus de 100 caractères, et **masque les mots interdits** par des étoiles. Le filtre ne compare que des mots entiers : « con » est masqué, mais pas « content » ni « second ». C'est aussi le serveur qui ajoute l'auteur du message : un joueur ne peut pas écrire au nom d'un autre.
+- **Le délai de jeu** : un joueur a **30 secondes** pour choisir sa carte, et **15 secondes** pour choisir la série à ramasser. Un compte à rebours s'affiche en haut de la fenêtre. Quand le temps est écoulé, le serveur joue à la place du joueur une seule fois (une carte choisie comme le ferait le bot MOYEN, ou la série la moins chère) et le prévient avec un message. Le joueur reprend la main au tour suivant : un joueur absent ne bloque donc plus jamais la table.
+- **Rejouer** : à la fin de la partie, le bouton « Rejouer » prévient le serveur. Quand **tous les joueurs encore connectés** ont cliqué, une nouvelle partie démarre avec les mêmes joueurs, dans le même ordre et avec les mêmes options, sans relancer le serveur. Un joueur qui ferme sa fenêtre sur l'écran de fin est remplacé par un bot, et la partie redémarre sans l'attendre.
+
 ### Robustesse
 
 | Situation | Ce qui se passe |
 | --- | --- |
 | Un joueur ferme sa fenêtre en pleine partie | Un **bot prend sa place** (son nom devient « pseudo (bot) ») et la partie continue pour les autres, même s'il fallait attendre sa carte ou son choix de série. |
+| Un joueur reste connecté mais ne joue plus | Au bout du délai (30 s pour une carte, 15 s pour une série), le serveur joue à sa place et la partie continue. |
+| Un joueur part pendant que les autres attendent de rejouer | Il est remplacé par un bot, et la nouvelle partie démarre dès que tous les joueurs restants ont cliqué sur « Rejouer ». |
 | Le serveur s'arrête | Le client affiche « Connexion perdue avec le serveur » et désactive les clics. |
 | Pseudo vide, trop long ou déjà pris (sans tenir compte des majuscules) | Le serveur refuse avec un message d'erreur. Le joueur peut réessayer sur la même connexion. |
 | Serveur injoignable | L'écran de connexion l'indique, et on peut recliquer une fois le serveur lancé. |
-| Message invalide (carte absente de la main, mauvais numéro de série, commande inconnue…) | Le serveur répond `ERREUR` et ignore le message : **le serveur ne fait jamais confiance au client**. |
+| Message invalide (carte absente de la main, mauvais numéro de série, commande inconnue, message de chat vide ou trop long…) | Le serveur répond `ERREUR` et ignore le message : **le serveur ne fait jamais confiance au client**. |
 | Option de lancement invalide | Le serveur ne démarre pas et affiche un message clair, avec la liste des niveaux possibles. |
 
 ### Le protocole
@@ -124,6 +150,8 @@ Les messages sont des lignes de texte. Le premier mot est la commande et la suit
 | `NOM <pseudo>` | `NOM Fred` | rejoindre la partie |
 | `CARTE <valeur>` | `CARTE 42` | jouer une carte de sa main |
 | `SERIE <numéro>` | `SERIE 2` | choisir la série à ramasser (de 0 à 3) |
+| `CHAT <texte>` | `CHAT bien joué` | envoyer un message aux autres joueurs |
+| `REJOUER` | | à la fin de la partie : je veux rejouer |
 
 **Du serveur vers le client :**
 
@@ -141,11 +169,16 @@ Les messages sont des lignes de texte. Le premier mot est la commande et la suit
 | `ATTENTE_SERIE <position>` | `ATTENTE_SERIE 1` | un autre joueur choisit sa série |
 | `FIN_MANCHE` | | la manche est terminée |
 | `FIN_PARTIE <position>;<position>;…` | `FIN_PARTIE 2;0;1` | le classement final, du premier au dernier |
-| `ERREUR <texte>` | `ERREUR Cette carte n'est pas dans ta main` | le message précédent est refusé |
+| `ERREUR <texte>` | `ERREUR Cette carte n'est pas dans ta main` | le message précédent est refusé (ou le délai est écoulé et le serveur a joué à ta place) |
+| `DELAI <secondes>` | `DELAI 30` | une attente commence : le client lance son compte à rebours |
+| `CHAT <position> <texte>` | `CHAT 1 bien joué` | un message du chat, déjà filtré, avec la position de son auteur |
+| `NOUVELLE_PARTIE` | | tous les joueurs ont demandé à rejouer : une nouvelle partie commence, le client remet son affichage à zéro |
 
 **Déroulement d'un tour.** Quand tous les humains ont joué leur carte, le serveur pose les cartes une par une. Après **chaque** étape, il envoie `POSE`, éventuellement `RAMASSE`, puis `SERIES` et `SCORES`. Le client range les messages dans une **file d'attente** et fait une courte pause à la fin de chaque étape : c'est ce qui lui permet de rejouer les animations du tour carte par carte, comme en local.
 
 Les options de partie n'ont demandé **aucun nouveau message** : c'est le serveur qui crée la partie et applique les règles, les clients se contentent d'afficher ce qu'il leur envoie.
+
+**Le délai est décidé par le serveur.** Le compte à rebours du client n'est qu'un affichage : c'est le minuteur du serveur qui fait foi. Comme le message `DELAI` passe par la file d'attente des animations, le compte à rebours peut démarrer avec un léger retard sur le minuteur du serveur.
 
 ## Les bots
 
@@ -228,6 +261,9 @@ sixQuiPrend/
 ├── modele/                 les règles du jeu, sans aucun affichage
 │   ├── Jeu.java                déroulement d'un tour (étape par étape), d'une manche et d'une partie, mémoire des cartes vues
 │   ├── OptionsPartie.java      seuil de fin et variante tactique
+│   ├── Historique.java         les 50 dernières lignes de l'historique (poses, ramassages, messages du chat)
+│   ├── ResultatPartie.java     le résultat d'une partie, et sa ligne dans stats.txt
+│   ├── Statistiques.java       les calculs (victoires, meilleur score, moyenne), la lecture et l'écriture de stats.txt
 │   ├── InfosPartie.java        ce qu'une vue a besoin de savoir sur une partie (interface)
 │   ├── EtatTour.java           CARTE_POSEE, ATTENTE_CHOIX ou TOUR_FINI
 │   ├── Carte, Serie, Main, Pile, Pioche, Joueur, CarteJouee
@@ -237,11 +273,15 @@ sixQuiPrend/
 │   ├── EtatSimule.java         copie légère de la table pour les simulations de l'EXPERT
 │   └── SimulateurTour.java     calcule le coût d'une carte sur un tour simulé
 ├── vue/                    les composants JavaFX
-│   └── CarteVue, PlateauVue, MainVue, ScoresVue, FinPartieVue
+│   ├── CarteVue, PlateauVue, MainVue, ScoresVue, FinPartieVue
+│   ├── HistoriqueVue.java      le panneau de l'historique
+│   ├── StatsVue.java           les statistiques de l'écran d'accueil
+│   └── Sons.java               les sons de pose et de ramassage
 ├── reseau/                 le serveur et le protocole
 │   ├── ServeurJeu.java         le serveur de jeu (un thread par client)
 │   ├── ClientJeu.java          côté serveur : la connexion avec un joueur
 │   ├── Protocole.java          encodage et décodage des messages
+│   ├── FiltreChat.java         la longueur maximale et le masquage des mots interdits
 │   ├── ClientTexte, ClientAuto clients de test
 │   └── ServeurEcho, ServeurChat…   exercices d'apprentissage des sockets
 ├── client/                 le client graphique en ligne
@@ -249,6 +289,8 @@ sixQuiPrend/
 │   ├── Connexion.java              le socket, avec un thread de lecture
 │   ├── EtatClient.java             la partie vue par le client, reconstruite à partir des messages
 │   └── ConsoleReseauFX.java        console de débogage du protocole
+├── sons/                   les fichiers WAV des sons
+├── docs/                   les images du README
 └── test/                   tests unitaires
 ```
 
@@ -270,15 +312,25 @@ Les vues affichent donc l'une ou l'autre sans changer une ligne de leur code.
 
 **Le serveur décide.** En ligne, le client ne fait qu'envoyer des demandes (`CARTE`, `SERIE`) et afficher ce que le serveur lui renvoie. Il ne retire même pas lui-même la carte jouée de sa main : il attend le message `MAIN` du serveur. Toutes les règles sont appliquées **une seule fois**, côté serveur, ce qui évite que les joueurs se retrouvent avec des états différents.
 
-**Pas de nombres magiques.** Les valeurs des règles ont un nom et ne sont écrites qu'une fois : `OptionsPartie.SEUIL_DEFAUT` (66) et `Pioche.NB_CARTES_MAX` (104). La pioche connaît son propre nombre de cartes (`getNombreCartes()`), ce qui a permis d'ajouter la variante tactique sans toucher au reste des règles.
+**Le minuteur du serveur et les annulations.** Le délai de jeu utilise un `ScheduledExecutorService`, qui exécute une action au bout de N secondes dans un autre thread. Le danger : le joueur peut jouer pile au moment où le délai expire, et le serveur jouerait alors une deuxième fois à sa place. Pour l'éviter, chaque attente reçoit un **numéro**, augmenté à chaque fois qu'une attente se termine. Quand le minuteur se déclenche, il vérifie que son numéro est toujours le numéro en cours, sinon il ne fait rien. Avec `synchronized`, le minuteur et les messages des joueurs ne peuvent pas modifier la partie en même temps.
+
+**Pas de nombres magiques.** Les valeurs des règles ont un nom et ne sont écrites qu'une fois : `OptionsPartie.SEUIL_DEFAUT` (66), `Pioche.NB_CARTES_MAX` (104), `Historique.TAILLE_MAX` (50), `FiltreChat.LONGUEUR_MAX` (100), `ServeurJeu.DELAI_CARTE` (30 s) et `ServeurJeu.DELAI_SERIE` (15 s). La pioche connaît son propre nombre de cartes (`getNombreCartes()`), ce qui a permis d'ajouter la variante tactique sans toucher au reste des règles.
 
 ## Tests
 
 - `test.TestJeu` : les règles, les bots (dont l'EXPERT et ses adversaires simulés), le tour étape par étape, la mémoire des cartes vues, les options de partie, la variante tactique et le remplacement d'un joueur par un bot (152 tests).
 - `test.TestSimulateurTour` : le coût d'une carte sur un tour simulé, et la vérification que la simulation ne modifie pas la vraie partie (6 tests).
 - `test.TestProtocole` : l'encodage et le décodage de chaque message, avec des tests d'aller-retour (25 tests).
-- `test.TestEtatClient` : la reconstruction de la partie côté client à partir des messages reçus (18 tests).
+- `test.TestEtatClient` : la reconstruction de la partie côté client à partir des messages reçus, dont la remise à zéro pour rejouer et la fin du choix de série quand le serveur ramasse à la place du joueur (24 tests).
+- `test.TestHistorique` : l'ajout des lignes, la limite des 50 lignes, la remise à zéro et les messages du chat (13 tests).
+- `test.TestResultatPartie` : le passage d'une partie à sa ligne de texte et inversement, les anciennes lignes à 5 champs et le refus des lignes invalides (18 tests).
+- `test.TestStatistiques` : les calculs par niveau, les cas sans aucune partie, la lecture d'un fichier absent ou abîmé et le filtre par règles (24 tests).
+- `test.TestFiltreChat` : le masquage des mots interdits, sans tenir compte des majuscules, et seulement pour des mots entiers (5 tests).
 - Une classe de test par classe du modèle : `TestCarte`, `TestSerie`, `TestMain`, `TestPile`, `TestPioche` et `TestJoueur`.
+
+Les fichiers créés par les tests (pour `Statistiques`) sont des fichiers temporaires : les tests ne touchent jamais au vrai `stats.txt`.
+
+**Limite connue.** Un test de l'EXPERT, dans `TestJeu`, dépend du hasard de ses simulations et peut échouer de temps en temps. La correction est prévue pour la V4 : donner au bot un générateur aléatoire avec une graine fixe pendant les tests.
 
 ## Versions
 
@@ -288,7 +340,10 @@ Les vues affichent donc l'une ou l'autre sans changer une ligne de leur code.
   - quatre niveaux de bots, un benchmark et une stratégie par classe (`StrategieBot`) ;
   - une interface graphique JavaFX : table de jeu, tours animés carte par carte, halos de couleur par joueur, gains animés et écran de fin de partie ;
   - le multijoueur en ligne : serveur TCP multi-thread, protocole texte, client graphique avec les mêmes vues que le jeu local, remplacement des joueurs déconnectés par des bots, et parties testées entre deux PC du réseau local.
-- **v3** (en cours) :
+- **v3** (tag git `v3`) :
   - un bot EXPERT : mémoire des cartes vues, simulations de Monte-Carlo jusqu'à la fin de la manche, adversaires simulés réalistes ;
   - des options de partie : seuil de fin configurable, variante tactique, niveau des bots en ligne, réglables depuis l'écran d'accueil et au lancement du serveur ;
-  - à venir : confort de jeu (glisser-déposer, historique, sons), statistiques sauvegardées, et améliorations du jeu en ligne (délai de jeu, chat, rejouer sans relancer le serveur).
+  - du confort de jeu : historique des coups, glisser-déposer, sons ;
+  - des statistiques sauvegardées dans `stats.txt`, affichées sur l'accueil selon les règles choisies ;
+  - un jeu en ligne complet : le même confort qu'en local, un chat filtré, un délai de jeu avec compte à rebours, et le bouton « Rejouer » sans relancer le serveur.
+- **v4** (pistes) : un serveur qui se remet à zéro quand tous les humains sont partis, des salons et la reconnexion d'un joueur, un générateur aléatoire à graine fixe pour les tests de l'EXPERT, Maven avec JUnit 5 et l'intégration continue (GitHub Actions), puis l'hébergement du serveur (Docker, accès à distance, chiffrement TLS, limitation du nombre de messages).
