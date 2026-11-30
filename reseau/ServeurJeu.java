@@ -5,6 +5,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.*;
 
 import modele.Carte;
 import modele.EtatTour;
@@ -24,6 +25,14 @@ public class ServeurJeu {
     private final OptionsPartie options;
     private Jeu jeu;
     private final ArrayList<ClientJeu> prets = new ArrayList<>();
+
+
+    public static final int DELAI_CARTE = 30;
+    public static final int DELAI_SERIE = 15;
+
+    private final ScheduledExecutorService minuteur = Executors.newSingleThreadScheduledExecutor();
+    private ScheduledFuture<?> delaiEnCours;
+    private int numeroAttente = 0;
 
     public ServeurJeu(int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options) {
         this.nbHumains = nbHumains;
@@ -251,9 +260,9 @@ public class ServeurJeu {
             Joueur joueur = client.getJoueur();
             if (joueur != null) {
                 client.envoyer(Protocole.encoderMain(joueur.getMain()));
-                client.envoyer("A_TOI_DE_JOUER");
             }
         }
+        demanderCartes();
     }
 
     private void traiterCarte(ClientJeu client, String donnees) {
@@ -294,6 +303,7 @@ public class ServeurJeu {
 
         // 3. le dernier humain vient de choisir : on joue le tour
         if (jeu.tousLesHumainsOntChoisi()) {
+            arreterDelai();
             jeu.preparerTour();
             resoudreTour();
         }
@@ -317,11 +327,7 @@ public class ServeurJeu {
         }  else if (jeu.estMancheFinie()) {
             finirManche();
         } else {
-            for (ClientJeu client : clients) {
-                if (client.getJoueur() != null) {
-                    client.envoyer("A_TOI_DE_JOUER");
-                }
-            }
+            demanderCartes();
         }
     }
 
@@ -399,6 +405,7 @@ public class ServeurJeu {
         diffuser("FIN_MANCHE");
 
         if (jeu.estFinie()) {
+            arreterDelai();
             diffuser(Protocole.encoderClassement(jeu));
         } else {
             demarrerManche();
@@ -413,5 +420,50 @@ public class ServeurJeu {
         }
         return null;
     }
+
+    private void demanderCartes() {
+        for (ClientJeu client : clients) {
+            if (client.getJoueur() != null) {
+                client.envoyer("A_TOI_DE_JOUER");
+                client.envoyer("DELAI " + DELAI_CARTE);
+            }
+        }
+        demarrerDelai(DELAI_CARTE);
+    }
     
+    private void demarrerDelai(int secondes) {
+        arreterDelai();
+        int numero = numeroAttente;
+        delaiEnCours = minuteur.schedule(() -> delaiEcoule(numero), secondes, TimeUnit.SECONDS);
+    }
+
+    private void arreterDelai() {
+        numeroAttente++;
+        if (delaiEnCours != null) {
+            delaiEnCours.cancel(false);
+        }
+    }
+
+    private synchronized void delaiEcoule(int numero) {
+        if (numero != numeroAttente) {
+            return;
+        }
+
+        for (ClientJeu client : clients) {
+            Joueur joueur = client.getJoueur();
+            if (joueur != null && !jeu.aChoisi(joueur)) {
+                Carte carte = TypeBot.MOYEN.creerStrategie().choisirCarte(joueur, jeu);
+                jeu.choisirCarte(joueur, carte);
+                client.envoyer(Protocole.encoderMain(joueur.getMain()));
+                client.envoyer("ERREUR Temps écoulé : une carte a été jouée pour toi");
+            }
+        }
+
+        if (jeu.tousLesHumainsOntChoisi()) {
+            arreterDelai();
+            jeu.preparerTour();
+            resoudreTour();
+        }
+    }
+
 }
