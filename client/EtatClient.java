@@ -76,6 +76,13 @@ public class EtatClient implements InfosPartie {
             positionsPoseurs[nbPosees] = valeurs[0];
             valeursPosees[nbPosees] = valeurs[1];
             nbPosees++;
+        } else if (commande.equals("NOUVELLE_PARTIE")) {
+            classement = null;
+            monTour = false;
+            doisChoisirSerie = false;
+            quiChoisit = -1;
+            nbPosees = 0;
+            nouveauTour = true;
         }
     }
 

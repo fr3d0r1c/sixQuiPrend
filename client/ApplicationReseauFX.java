@@ -55,6 +55,8 @@ public class ApplicationReseauFX extends Application {
 
     private boolean deconnecte = false;
 
+    private FinPartieVue fin;
+
 
     @Override
     public void start(Stage fenetre) {
@@ -182,8 +184,23 @@ public class ApplicationReseauFX extends Application {
             }
 
             if (commande.equals("FIN_PARTIE")) {
-                FinPartieVue fin = new FinPartieVue(etat, etat.getClassement(), null, () -> fenetre.close());
+                fin = new FinPartieVue(etat, etat.getClassement(),
+                () -> {
+                    connexion.envoyer("REJOUER");
+                    info.setText("En attente des autres joueurs...");
+                }, 
+                () -> fenetre.close());
                 racineJeu.getChildren().add(fin);
+            }
+
+            if (commande.equals("NOUVELLE_PARTIE")) {
+                racineJeu.getChildren().remove(fin);
+                fin = null;
+                historique.vider();
+                numeroManche = 0;
+                numeroTour = 0;
+                mancheACommencer = true;
+                historiqueVue.rafraichir();
             }
         }
     }

@@ -9,6 +9,7 @@ public class TestHistorique {
         monTest.testRamassage();
         monTest.testTailleMax(); 
         monTest.testNouveauTour();
+        monTest.testVider();
     }
 
     private void testAjouterPose() {
@@ -46,5 +47,17 @@ public class TestHistorique {
 
         Test.test(historique.taille() == 1, "On retrouve 1 seule ligne dans l'historique");
         Test.test(historique.getLigne(0).contains("Tour 3"), "La ligne contient Tour 3");
+    }
+
+    private void testVider() {
+        Historique historique = new Historique();
+
+        for (int i = 1; i <= Historique.TAILLE_MAX + 10; i++) {
+            historique.ajouterPose("Moi", i);
+        }
+        Test.test(historique.taille() == Historique.TAILLE_MAX, "Avant vider(), On retrouve " + Historique.TAILLE_MAX +  " lignes de pose");
+
+        historique.vider();
+        Test.test(historique.taille() == 0, "Après vider, on retrouve plus de ligne");
     }
 }

@@ -10,6 +10,7 @@ public class TestEtatClient {
         monTest.testDeuxiemeMain();
         monTest.testChoixDeSerie();
         monTest.testPoseur();
+        monTest.testRejouer();
     }
     
     private void testDebutDePartie() {
@@ -69,5 +70,15 @@ public class TestEtatClient {
         etat.traiter("POSE 1 20");
         Test.test(etat.getPoseur(47) == -1, "le 47 n'est plus une carte récente");
         Test.test(etat.getPoseur(20) == 1, "le 20 a été posé par le joueur 1");
+    }
+
+    private void testRejouer() {
+        EtatClient etat = new EtatClient();
+        etat.traiter("BIENVENUE 0");
+        etat.traiter("FIN_PARTIE 1;0");
+        Test.test(etat.getClassement() != null, "après FIN_PARTIE, le classement est connu");
+        etat.traiter("NOUVELLE_PARTIE");
+        Test.test(etat.getClassement() == null, "Le classement est reinitialisé");
+        Test.test(etat.getMaPosition() == 0, "La position est conservée");
     }
 }

@@ -32,4 +32,6 @@ public class Historique {
 
     public int taille() { return lignes.size(); }
     public String getLigne(int i) { return lignes.get(i); }
+
+    public void vider() { lignes.clear(); }
 }
