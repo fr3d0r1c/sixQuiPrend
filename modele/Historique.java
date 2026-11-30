@@ -34,4 +34,8 @@ public class Historique {
     public String getLigne(int i) { return lignes.get(i); }
 
     public void vider() { lignes.clear(); }
+
+    public void ajouterMessage(String nom, String texte) {
+        ajouter("💬 " + nom + " : " + texte);
+    }
 }

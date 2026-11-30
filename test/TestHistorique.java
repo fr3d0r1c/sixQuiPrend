@@ -10,6 +10,7 @@ public class TestHistorique {
         monTest.testTailleMax(); 
         monTest.testNouveauTour();
         monTest.testVider();
+        monTest.testMessage();
     }
 
     private void testAjouterPose() {
@@ -59,5 +60,15 @@ public class TestHistorique {
 
         historique.vider();
         Test.test(historique.taille() == 0, "Après vider, on retrouve plus de ligne");
+    }
+
+    private void testMessage() {
+        Historique historique = new Historique();
+
+        historique.ajouterMessage("alice", "bien joué !");
+
+        Test.test(historique.taille() == 1, "un message ajoute une ligne");
+        Test.test(historique.getLigne(0).contains("alice"), "la ligne contient le nom de l'auteur");
+        Test.test(historique.getLigne(0).contains("bien joué !"), "la ligne contient le texte du message");
     }
 }

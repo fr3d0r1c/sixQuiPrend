@@ -21,6 +21,7 @@ import javafx.scene.input.*;
 import java.util.ArrayDeque;
 import javafx.animation.PauseTransition;
 import javafx.util.Duration;
+import javafx.scene.layout.HBox;
 
 public class ApplicationReseauFX extends Application {
 
@@ -202,6 +203,14 @@ public class ApplicationReseauFX extends Application {
                 mancheACommencer = true;
                 historiqueVue.rafraichir();
             }
+
+            if (commande.equals("CHAT") && historique != null) {
+                String donnees = Protocole.donnees(message);
+                int position = Integer.parseInt(Protocole.commande(donnees));
+                String texte = Protocole.donnees(donnees);
+                historique.ajouterMessage(etat.getNom(position), texte);
+                historiqueVue.rafraichir();
+            }
         }
     }
 
@@ -237,15 +246,23 @@ public class ApplicationReseauFX extends Application {
             e.consume();
         });
 
-        mainVue = new MainVue(etat, numero -> jouerCarte(numero));  
-        
+        mainVue = new MainVue(etat, numero -> jouerCarte(numero));
+
+        TextField champChat = new TextField();
+        champChat.setPromptText("Écris un message... ");
+        Button boutonEnvoyer = new Button("Envoyer");
+
+        champChat.setOnAction(e-> envoyerChat(champChat));
+        boutonEnvoyer.setOnAction(e -> envoyerChat(champChat));
+
+        HBox ligneChat = new HBox(5, champChat, boutonEnvoyer);
 
         BorderPane ecran = new BorderPane();
         ecran.setPadding(new Insets(15));
         ecran.setTop(info);
         ecran.setCenter(plateau);
         ecran.setBottom(mainVue);
-        ecran.setRight(new VBox(15, scores, historiqueVue));
+        ecran.setRight(new VBox(15, scores, historiqueVue, ligneChat));
 
         ecran.getStyleClass().add("table");
 
@@ -324,5 +341,14 @@ public class ApplicationReseauFX extends Application {
         connexion.envoyer("CARTE " + choisie.getValeur());
         etat.aJoueUneCarte();
         mettreAJourInfo();
+    }
+
+    private void envoyerChat(TextField champ) {
+        String texte = champ.getText();
+        if (deconnecte || texte.isBlank()) {
+            return;
+        }
+        connexion.envoyer("CHAT " + texte);
+        champ.clear();
     }
 }
