@@ -32,6 +32,7 @@ java -cp out test.TestSimulateurTour
 java -cp out test.TestHistorique
 java -cp out test.TestResultatPartie
 java -cp out test.TestStatistiques
+java -cp out test.TestFiltreChat
 goto fin
 
 :console
@@ -87,7 +88,7 @@ goto fin
 echo.
 echo Utilisation : .\lancer.bat ^<cible^> [arguments]
 echo.
-echo   tests              tests unitaires (TestJeu, TestProtocole, TestEtatClient, TestSimulateurTour, TestHistorique, TestResultatPartie)
+echo   tests              tests unitaires (TestJeu, TestProtocole, TestEtatClient, TestSimulateurTour, TestHistorique, TestResultatPartie, TestFiltreChat)
 echo   console            le jeu en console
 echo   bench              le benchmark des bots
 echo   fx                 le jeu graphique en local
