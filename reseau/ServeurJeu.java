@@ -129,6 +129,8 @@ public class ServeurJeu {
             traiterSerie(client, donnees);
         } else if (commande.equals("REJOUER")) {
             traiterRejouer(client);
+        } else if (commande.equals("CHAT")) {
+            traiterChat(client, donnees);
         } else {
             client.envoyer("ERREUR Commande inconnue : " + commande);
         }
@@ -169,6 +171,26 @@ public class ServeurJeu {
             diffuser(Protocole.encoderJoueurs(jeu));
              demarrerManche();
         }
+    }
+
+    private void traiterChat(ClientJeu client, String texte) {
+        if (client.getJoueur() == null) {
+            client.envoyer("ERREUR Envoie d'abord ton pseudo avec NOM");
+            return;
+        }
+        texte = texte.trim();
+        if (texte.isEmpty()) {
+            client.envoyer("ERREUR Message vide");
+            return;
+        }
+        if (texte.length() > FiltreChat.LONGUEUR_MAX) {
+            client.envoyer("ERREUR Message trop long (" + FiltreChat.LONGUEUR_MAX + " caractères au maximum)");
+            return;
+        }
+
+        String propre = FiltreChat.censurer(texte);
+        int position = jeu.positionDe(client.getJoueur());
+        diffuser("CHAT " + position + " " + propre);
     }
 
     private void traiterRejouer(ClientJeu client) {
