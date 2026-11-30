@@ -22,7 +22,8 @@ public class ServeurJeu {
     private final int nbBots;
     private final TypeBot niveauBots;
     private final OptionsPartie options;
-    private final Jeu jeu;
+    private Jeu jeu;
+    private final ArrayList<ClientJeu> prets = new ArrayList<>();
 
     public ServeurJeu(int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options) {
         this.nbHumains = nbHumains;
@@ -90,8 +91,14 @@ public class ServeurJeu {
         joueur.devenirBot(niveauBots);
         diffuser(Protocole.encoderJoueurs(jeu));
 
+        if (jeu.estFinie()) {
+            prets.remove(client);
+            lancerSiTousPrets();
+            return;
+        }
+
         boolean partieCommencee = jeu.getNombreJoueurs() == nbHumains + nbBots;
-        if (!partieCommencee || jeu.estFinie()) {
+        if (!partieCommencee) {
             return;
         }
 
@@ -120,6 +127,8 @@ public class ServeurJeu {
             traiterCarte(client, donnees);
         } else if (commande.equals("SERIE")) {
             traiterSerie(client, donnees);
+        } else if (commande.equals("REJOUER")) {
+            traiterRejouer(client);
         } else {
             client.envoyer("ERREUR Commande inconnue : " + commande);
         }
@@ -160,6 +169,54 @@ public class ServeurJeu {
             diffuser(Protocole.encoderJoueurs(jeu));
              demarrerManche();
         }
+    }
+
+    private void traiterRejouer(ClientJeu client) {
+        if (!jeu.estFinie()) {
+            client.envoyer("ERREUR La partie n'est pas terminée");
+            return;
+        }
+        if (prets.contains(client)) {
+            return;
+        }
+        prets.add(client);
+        lancerSiTousPrets();
+    }
+
+    private void lancerSiTousPrets() {
+        if (prets.isEmpty()) {
+            return;
+        }
+        
+        for (ClientJeu c : clients) {
+            if (c.getJoueur() != null && !prets.contains(c)) {
+                return;
+            }
+        }
+        nouvellePartie();
+    }
+
+    private void nouvellePartie() {
+        Jeu ancien = jeu;
+        jeu = new Jeu(options);
+        prets.clear();
+
+        for (int i = 0; i < ancien.getNombreJoueurs(); i++) {
+            Joueur avant = ancien.getJoueur(i);
+            ClientJeu client = clientDe(avant);
+            Joueur apres;
+            if (client != null) {
+                apres = new Joueur(avant.getNom(), false);
+                client.setJoueur(apres);
+            } else {
+                apres = new Joueur(avant.getNom(), true, niveauBots);
+            }
+            jeu.ajouterJoueur(apres);
+        }
+
+        diffuser("NOUVELLE_PARTIE");
+        diffuser(Protocole.encoderJoueurs(jeu));
+        demarrerManche();
     }
 
     private void demarrerManche() {
@@ -326,5 +383,13 @@ public class ServeurJeu {
         }
     }
 
+    private ClientJeu clientDe(Joueur joueur) {
+        for (ClientJeu c : clients) {
+            if (c.getJoueur() == joueur) {
+                return c;
+            }
+        }
+        return null;
+    }
     
 }
