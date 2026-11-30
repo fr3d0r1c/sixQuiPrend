@@ -83,6 +83,11 @@ public class EtatClient implements InfosPartie {
             quiChoisit = -1;
             nbPosees = 0;
             nouveauTour = true;
+        } else if (commande.equals("RAMASSE")) {
+            int[] valeurs = Protocole.decoderValeurs(donnees);
+            if (valeurs[0] == maPosition) {
+                doisChoisirSerie = false;
+            }
         }
     }
 

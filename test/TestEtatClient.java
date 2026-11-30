@@ -11,6 +11,7 @@ public class TestEtatClient {
         monTest.testChoixDeSerie();
         monTest.testPoseur();
         monTest.testRejouer();
+        monTest.testRamassePourMoi();
     }
     
     private void testDebutDePartie() {
@@ -80,5 +81,20 @@ public class TestEtatClient {
         etat.traiter("NOUVELLE_PARTIE");
         Test.test(etat.getClassement() == null, "Le classement est reinitialisé");
         Test.test(etat.getMaPosition() == 0, "La position est conservée");
+    }
+
+    private void testRamassePourMoi() {
+        EtatClient etat = new EtatClient();
+        etat.traiter("BIENVENUE 1");
+        etat.traiter("CHOISIS_SERIE");
+        Test.test(etat.doisChoisirSerie() == true, "après CHOISIS_SERIE, je dois choisir");
+
+        etat.traiter("RAMASSE 0 5");
+
+        Test.test(etat.doisChoisirSerie() == true, "un autre joueur ramasse : je dois toujours choisir");
+
+        etat.traiter("RAMASSE 1 3");
+
+        Test.test(etat.doisChoisirSerie() == false, "ma série est ramassée : je n'ai plus à choisir");
     }
 }

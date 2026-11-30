@@ -20,6 +20,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.input.*;
 import java.util.ArrayDeque;
 import javafx.animation.PauseTransition;
+import javafx.animation.Timeline;
+import javafx.animation.KeyFrame;
 import javafx.util.Duration;
 import javafx.scene.layout.HBox;
 
@@ -43,6 +45,10 @@ public class ApplicationReseauFX extends Application {
     private Sons sons;
     private Historique historique;
     private HistoriqueVue historiqueVue;
+
+    private Label chrono;
+    private Timeline decompte;
+    private int secondesRestantes;
 
     // ===== la file d'attente des messages =====
     private final ArrayDeque<String> file = new ArrayDeque<>();
@@ -211,6 +217,16 @@ public class ApplicationReseauFX extends Application {
                 historique.ajouterMessage(etat.getNom(position), texte);
                 historiqueVue.rafraichir();
             }
+
+            if (commande.equals("DELAI")) {
+                secondesRestantes = Integer.parseInt(Protocole.donnees(message));
+                chrono.setText("⏱ " + secondesRestantes + " s");
+                decompte.playFromStart();
+            }
+            if (commande.equals("POSE") || commande.equals("FIN_PARTIE") || commande.equals("DECONNECTE")) {
+                decompte.stop();                              // l'attente est finie
+                chrono.setText("");
+            }
         }
     }
 
@@ -220,6 +236,8 @@ public class ApplicationReseauFX extends Application {
         info.getStyleClass().add("texte-table");
         historique = new Historique();
         historiqueVue = new HistoriqueVue(historique);
+        chrono = new Label("");
+        chrono.getStyleClass().add("texte-table");
 
         scores = new ScoresVue(etat);
         plateau = new PlateauVue(etat, numeroSerie -> { 
@@ -246,6 +264,17 @@ public class ApplicationReseauFX extends Application {
             e.consume();
         });
 
+        decompte = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
+            secondesRestantes--;
+            if (secondesRestantes <= 0) {
+                decompte.stop();
+                chrono.setText("");
+            } else {
+                chrono.setText("⏱ " + secondesRestantes + " s");
+            }
+        }));
+        decompte.setCycleCount(Timeline.INDEFINITE);
+
         mainVue = new MainVue(etat, numero -> jouerCarte(numero));
 
         TextField champChat = new TextField();
@@ -259,7 +288,7 @@ public class ApplicationReseauFX extends Application {
 
         BorderPane ecran = new BorderPane();
         ecran.setPadding(new Insets(15));
-        ecran.setTop(info);
+        ecran.setTop(new HBox(20, info, chrono));
         ecran.setCenter(plateau);
         ecran.setBottom(mainVue);
         ecran.setRight(new VBox(15, scores, historiqueVue, ligneChat));

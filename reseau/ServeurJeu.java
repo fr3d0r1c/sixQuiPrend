@@ -28,7 +28,7 @@ public class ServeurJeu {
 
 
     public static final int DELAI_CARTE = 30;
-    public static final int DELAI_SERIE = 5;
+    public static final int DELAI_SERIE = 15;
 
     private final ScheduledExecutorService minuteur = Executors.newSingleThreadScheduledExecutor();
     private ScheduledFuture<?> delaiEnCours;
@@ -481,5 +481,4 @@ public class ServeurJeu {
             resoudreTour();
         }
     }
-
 }
