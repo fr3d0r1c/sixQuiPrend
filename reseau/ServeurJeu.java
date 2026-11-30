@@ -28,7 +28,7 @@ public class ServeurJeu {
 
 
     public static final int DELAI_CARTE = 30;
-    public static final int DELAI_SERIE = 15;
+    public static final int DELAI_SERIE = 5;
 
     private final ScheduledExecutorService minuteur = Executors.newSingleThreadScheduledExecutor();
     private ScheduledFuture<?> delaiEnCours;
@@ -342,6 +342,8 @@ public class ServeurJeu {
                 client.envoyer("ATTENTE_SERIE " + position);
             }
         }
+        diffuser("DELAI " + DELAI_SERIE);
+        demarrerDelai(DELAI_SERIE);
     }
 
     private void annoncerDerniereEtape() {
@@ -382,6 +384,7 @@ public class ServeurJeu {
             return;
         }
 
+        arreterDelai();
         jeu.ramasserPourHumain(numero);
         annoncerDerniereEtape();
         resoudreTour();
@@ -446,6 +449,19 @@ public class ServeurJeu {
 
     private synchronized void delaiEcoule(int numero) {
         if (numero != numeroAttente) {
+            return;
+        }
+
+        if (jeu.attendChoixSerie()) {
+            Joueur choisisseur = jeu.getJoueurQuiDoitChoisir();
+            int serie = jeu.trouverSerieMoinsChere();
+            jeu.ramasserPourHumain(serie);
+            ClientJeu client = clientDe(choisisseur);
+            if (client != null) {
+                client.envoyer("ERREUR Temps écoulé : la série la moins chère a été ramassée pour toi");
+            }
+            annoncerDerniereEtape();
+            resoudreTour();
             return;
         }
 
