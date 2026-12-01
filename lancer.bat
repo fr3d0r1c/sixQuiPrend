@@ -31,11 +31,11 @@ java -cp "target/classes;target/test-classes" test.TestFiltreChat
 goto fin
 
 :console
-call mvn -q exec:java@console
+call mvn -q compile exec:java@console
 goto fin
 
 :bench
-call mvn -q exec:java@bench
+call mvn -q compile exec:java@bench
 goto fin
 
 :fx
@@ -44,16 +44,16 @@ goto fin
 
 :serveur
 rem exemple : .\lancer.bat serveur 2 3 EXPERT 70 variante   (2 humains, 3 bots, niveau EXPERT, seuil 70, variante : true)
-call mvn -q exec:java@serveur "-Dexec.args=%2 %3 %4 %5 %6"
+call mvn -q complie exec:java@serveur "-Dexec.args=%2 %3 %4 %5 %6"
 goto fin
 
 :texte
-call mvn -q exec:java@texte "-Dexec.args=%2"
+call mvn -q compile exec:java@texte "-Dexec.args=%2"
 goto fin
 
 :auto
 rem exemple : .\lancer.bat auto Robot1
-call mvn -q exec:java@auto "-Dexec.args=%2"
+call mvn -q compile exec:java@auto "-Dexec.args=%2"
 goto fin
 
 :clientfx
