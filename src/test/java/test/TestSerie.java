@@ -1,35 +1,38 @@
 package test;
 
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
 import modele.Serie;
 import modele.Carte;
 
-public class TestSerie {
-	public static void main(String[] args) {
-		TestSerie monTest = new TestSerie();
-		monTest.testConstructeur1();
-		monTest.testConstructeur2();
-		monTest.testConstructeur3();
-		monTest.testConstructeur4();
-		monTest.testConstructeur5();
-	}
-	private void testConstructeur1() {
+class TestSerie {
+
+	@Test
+	void testConstructeur1() {
 		Serie s = new Serie();
-		Test.test(s.nombreDeCartes()==0, "test de la cr�ation d'une s�rie");
+		assertEquals(0, s.nombreDeCartes(), "test de la cr�ation d'une s�rie");
 	}
-	private void testConstructeur2() {
+
+	@Test
+	void testConstructeur2() {
 		Serie s = new Serie();
 		s.ajouterCarte(new Carte(10));
-		Test.test(s.nombreDeCartes()==1, "test de l'ajout d'une carte");
+		assertEquals(1, s.nombreDeCartes(), "test de l'ajout d'une carte");
 	}
-	private void testConstructeur3() {
+
+	@Test
+	void testConstructeur3() {
 		Serie s = new Serie();
 		s.ajouterCarte(new Carte(10));
 		s.ajouterCarte(new Carte(11));
 		s.ajouterCarte(new Carte(12));
-		Test.test(s.toString().compareTo("[(10,3),(11,5),(12,1)]")==0, 
+		assertEquals("[(10,3),(11,5),(12,1)]", s.toString(), 
 				"test de l'affichage d'une s�rie");
 	}
-	private void testConstructeur4() {
+
+	@Test
+	void testConstructeur4() {
 		Serie s = new Serie();
 		Carte c1 = new Carte(10);
 		Carte c2 = new Carte(11);
@@ -37,11 +40,12 @@ public class TestSerie {
 		s.ajouterCarte(c1);
 		s.ajouterCarte(c2);
 		s.ajouterCarte(c3);
-		Test.test(c1==s.getCarte(0), "test de la fonction getCarte");
-		Test.test(c3==s.derniereCarte(), "test de la fonction derniereCarte");
-
+		assertSame(c1, s.getCarte(0), "test de la fonction getCarte");
+		assertSame(c3, s.derniereCarte(), "test de la fonction derniereCarte");
 	}
-	private void testConstructeur5() {
+
+	@Test
+	void testConstructeur5() {
 		Serie s = new Serie();
 		Carte c1 = new Carte(10);
 		Carte c2 = new Carte(11);
@@ -50,6 +54,6 @@ public class TestSerie {
 		s.ajouterCarte(c2);
 		s.ajouterCarte(c3);
 		s.vider();
-		Test.test(s.nombreDeCartes()==0, "test de la fonction vider");
+		assertEquals(0, s.nombreDeCartes(), "test de la fonction vider");
 	}
 }
