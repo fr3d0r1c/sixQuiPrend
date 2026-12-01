@@ -8,7 +8,15 @@ import java.util.Random;
 public class BotExpert implements StrategieBot {
 
     private static final int NB_SIMULATIONS = 100;
-    private final Random hasard = new Random();
+    private final Random hasard;
+
+    public BotExpert(Random hasard) {
+        this.hasard = hasard;
+    }
+
+    public BotExpert() {
+        this(new Random());
+    }
 
     @Override
     public Carte choisirCarte(Joueur j, Jeu jeu) {

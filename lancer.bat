@@ -19,15 +19,7 @@ if "%1"=="enligne"  goto enligne
 goto aide
 
 :tests
-call mvn -q test-compile || goto erreur
-java -cp "target/classes;target/test-classes" test.TestJeu
-java -cp "target/classes;target/test-classes" test.TestProtocole
-java -cp "target/classes;target/test-classes" test.TestEtatClient
-java -cp "target/classes;target/test-classes" test.TestSimulateurTour
-java -cp "target/classes;target/test-classes" test.TestHistorique
-java -cp "target/classes;target/test-classes" test.TestResultatPartie
-java -cp "target/classes;target/test-classes" test.TestStatistiques
-java -cp "target/classes;target/test-classes" test.TestFiltreChat
+call mvn test
 goto fin
 
 :console
