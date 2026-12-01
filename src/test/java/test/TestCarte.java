@@ -53,7 +53,7 @@ class TestCarte {
 	void testConstructeur7() {
 		Carte c = new Carte(85);
 		assertEquals(85, c.getValeur(), "test numéro carte 85");
-		assertEquals(2, c.getNombreTetesDeBoeuf(), "test nombre de têtes de boeuf carte 85");
+		assertEquals(7, c.getNombreTetesDeBoeuf(), "test nombre de têtes de boeuf carte 85");
 	}	
 
 	@Test
