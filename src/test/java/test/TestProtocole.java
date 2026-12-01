@@ -1,5 +1,8 @@
 package test;
 
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
 import modele.Carte;
 import modele.Jeu;
 import modele.Joueur;
@@ -7,55 +10,58 @@ import modele.Main;
 import modele.TypeBot;
 import reseau.Protocole;
 
-public class TestProtocole {
-    
-    public static void main(String[] args) {
-        TestProtocole monTest = new TestProtocole();
-        monTest.testCommandeEtDonnees();
-        monTest.testCommandeSansDonnees();
-        monTest.testEncoderMain();
-        monTest.testDecoderValeurs();
-        monTest.testDecoderValeursVide();
-        monTest.testAllerRetourMain();
-        monTest.testAllerRetourSeries();
-        monTest.testAllerRetourScores();
-        monTest.testAllerRetourJoueur();
-        monTest.testGetClassement();
+class TestProtocole {
+
+    private Jeu creerJeuAvecSeries() {
+        Jeu jeu = new Jeu();
+        jeu.getSerie(0).ajouterCarte(new Carte(10));
+        jeu.getSerie(1).ajouterCarte(new Carte(20));
+        jeu.getSerie(2).ajouterCarte(new Carte(30));
+        jeu.getSerie(3).ajouterCarte(new Carte(40));
+        return jeu;
     }
 
-    private void testCommandeEtDonnees() {
+    @Test
+    void testCommandeEtDonnees() {
         String ligne = "CARTE 42";
-        Test.test(Protocole.commande(ligne).equals("CARTE"), "la commande de \"CARTE 42\" est CARTE");
-        Test.test(Protocole.donnees(ligne).equals("42"), "les données de \"CARTE 42\" sont 42");
+        assertEquals("CARTE", Protocole.commande(ligne), "la commande de \"CARTE 42\" est CARTE");
+        assertEquals("42", Protocole.donnees(ligne), "les données de \"CARTE 42\" sont 42");
     }
 
-    private void testCommandeSansDonnees() {
+    @Test
+    void testCommandeSansDonnees() {
         String ligne = "FIN_MANCHE";
-        Test.test(Protocole.commande(ligne).equals("FIN_MANCHE"), "sans espace, toute la ligne est la commande");
-        Test.test(Protocole.donnees(ligne).equals(""), "sans espace, il n'y a aucune donnée");
+        assertEquals("FIN_MANCHE", Protocole.commande(ligne), "sans espace, toute la ligne est la commande");
+        assertEquals("", Protocole.donnees(ligne), "sans espace, il n'y a aucune donnée");
     }
 
-    private void testEncoderMain() {
+    @Test
+    void testEncoderMain() {
         Main main = new Main();
         main.ajouterCarte(new Carte(3));
         main.ajouterCarte(new Carte(15));
         main.ajouterCarte(new Carte(27));
 
-        Test.test(Protocole.encoderMain(main).equals("MAIN 3 15 27"), "une main de 3 cartes s'encode dans l'ordre");
+        assertEquals("MAIN 3 15 27", Protocole.encoderMain(main), "une main de 3 cartes s'encode dans l'ordre");
     }
 
-    private void testDecoderValeurs() {
+    @Test
+    void testDecoderValeurs() {
         int[] valeurs = Protocole.decoderValeurs("3 15 27");
-        Test.test(valeurs.length == 3, "3 nombres donnent un tableau de 3 cases");
-        Test.test(valeurs[0] == 3 && valeurs[1] == 15 && valeurs[2] == 27, "chaque valeur est bien décodée, dans l'ordre");
+        assertEquals(3, valeurs.length, "3 nombres donnent un tableau de 3 cases");
+        assertEquals(3, valeurs[0], "chaque valeur est bien décodée, dans l'ordre");
+        assertEquals(15, valeurs[1], "chaque valeur est bien décodée, dans l'ordre");
+        assertEquals(27, valeurs[2], "chaque valeur est bien décodée, dans l'ordre");
     }
 
-    private void testDecoderValeursVide() {
+    @Test
+    void testDecoderValeursVide() {
         int[] valeurs = Protocole.decoderValeurs("");
-        Test.test(valeurs.length == 0, "aucune donnée donne un tableau vide");
+        assertEquals(0, valeurs.length, "aucune donnée donne un tableau vide");
     }
 
-    private void testAllerRetourMain() {
+    @Test
+    void testAllerRetourMain() {
         // PRÉPARER : une main de 4 cartes
         Main main = new Main();
         main.ajouterCarte(new Carte(8));
@@ -68,26 +74,18 @@ public class TestProtocole {
         int[] valeurs = Protocole.decoderValeurs(Protocole.donnees(ligne));
 
         // VÉRIFIER : on retrouve exactement la même main
-        Test.test(valeurs.length == main.nombreDeCartes(), "l'aller-retour garde le nombre de cartes");
+        assertSame(valeurs.length, main.nombreDeCartes(), "l'aller-retour garde le nombre de cartes");
         boolean identiques = true;
         for (int i = 0; i < valeurs.length; i++) {
             if (valeurs[i] != main.getCarte(i).getValeur()) {
                 identiques = false;
             }
         }
-        Test.test(identiques, "l'aller-retour redonne exactement les mêmes valeurs");
+        assertTrue(identiques, "l'aller-retour redonne exactement les mêmes valeurs");
     }
 
-    private Jeu creerJeuAvecSeries() {
-        Jeu jeu = new Jeu();
-        jeu.getSerie(0).ajouterCarte(new Carte(10));
-        jeu.getSerie(1).ajouterCarte(new Carte(20));
-        jeu.getSerie(2).ajouterCarte(new Carte(30));
-        jeu.getSerie(3).ajouterCarte(new Carte(40));
-        return jeu;
-    }
-
-    private void testAllerRetourSeries() {
+    @Test
+    void testAllerRetourSeries() {
         // PRÉPARER : séries 10, 20, 30, 40, puis une 2e carte sur la série 2
         Jeu jeu = creerJeuAvecSeries();
         jeu.getSerie(2).ajouterCarte(new Carte(35));
@@ -96,18 +94,21 @@ public class TestProtocole {
         String ligne = Protocole.encoderSeries(jeu);
 
         // VÉRIFIER l'encodage
-        Test.test(ligne.equals("SERIES 10|20|30,35|40"), "les séries s'encodent avec | entre elles et , dans une série");
+        assertEquals("SERIES 10|20|30,35|40", ligne, "les séries s'encodent avec | entre elles et , dans une série");
 
         // AGIR : …puis décoder
         int[][] series = Protocole.decoderSeries(Protocole.donnees(ligne));
 
-        Test.test(series.length == 4, "on retrouve 4 séries");
-        Test.test(series[2].length == 2, "la série 2 a bien 2 cartes");
-        Test.test(series[2][0] == 30 && series[2][1] == 35, "la série 2 contient 30 puis 35");
-        Test.test(series[0].length == 1 && series[0][0] == 10, "la série 0 contient seulement le 10");
+        assertEquals(4, series.length, "on retrouve 4 séries");
+        assertEquals(2, series[2].length, "la série 2 a bien 2 cartes");
+        assertEquals(30, series[2][0], "la série 2 contient 30 puis 35");
+        assertEquals(35, series[2][1], "la série 2 contient 30 puis 35");
+        assertEquals(1, series[0].length, "la série 0 contient seulement le 10");
+        assertEquals(10, series[0][0], "la série 0 contient seulement le 10");
     }
 
-    private void testAllerRetourScores() {
+    @Test
+    void testAllerRetourScores() {
         Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("j1", false);
         Joueur j2 = new Joueur("j2", true, TypeBot.FACILE);
@@ -124,16 +125,18 @@ public class TestProtocole {
 
         String ligne = Protocole.encoderScores(jeu);
 
-        Test.test(ligne.equals("SCORES 10,2|15,0|30,0"), "Les scores s'encodent avec | entre eux et , entre les scores");
+        assertEquals("SCORES 10,2|15,0|30,0", ligne, "Les scores s'encodent avec | entre eux et , entre les scores");
 
         int [][] scores = Protocole.decoderScores(Protocole.donnees(ligne));
 
-        Test.test(scores.length == 3, "On retrouve 3 scores");
-        Test.test(scores[0].length == 2, "Le socre de J1 contient son total et le total de la pile en cours");
-        Test.test(scores[0][0] == 10 && scores[0][1] == 2, "Le score 0 contient 10 points au total et 2 points au niveau de la pile");
+        assertEquals(3, scores.length, "On retrouve 3 scores");
+        assertEquals(2, scores[0].length, "Le socre de J1 contient son total et le total de la pile en cours");
+        assertEquals(10, scores[0][0], "Le score 0 contient 10 points au total et 2 points au niveau de la pile");
+        assertEquals(2, scores[0][1], "Le score 0 contient 10 points au total et 2 points au niveau de la pile");
     }
 
-    private void testAllerRetourJoueur() {
+    @Test
+    void testAllerRetourJoueur() {
         Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("j1", false);
         Joueur j2 = new Joueur("j2", true, TypeBot.FACILE);
@@ -143,15 +146,16 @@ public class TestProtocole {
         jeu.ajouterJoueur(j3);
 
         String ligne = Protocole.encoderJoueurs(jeu);
-        Test.test(ligne.equals("JOUEURS j1;j2;j3"), "Les joueurs s'encodent avec ; entre chaque joueur");
+        assertEquals("JOUEURS j1;j2;j3", ligne, "Les joueurs s'encodent avec ; entre chaque joueur");
 
         String [] joueurs = Protocole.decoderJoueurs(Protocole.donnees(ligne));
 
-        Test.test(joueurs.length == 3, "On retrouve 3 joueurs");
-        Test.test(joueurs[0].equals("j1"), "Le joueur 1 s'appelle j1");
+        assertEquals(3, joueurs.length, "On retrouve 3 joueurs");
+        assertEquals("j1", joueurs[0], "Le joueur 1 s'appelle j1");
     }
 
-    private void testGetClassement() {
+    @Test
+    void testGetClassement() {
         Jeu jeu = new Jeu();
         Joueur j1 = new Joueur("j1", false);
         Joueur j2 = new Joueur("j2", true, TypeBot.FACILE);
@@ -165,12 +169,12 @@ public class TestProtocole {
         j3.ajouterPoints(75);
 
         String ligne = Protocole.encoderClassement(jeu);
-        Test.test(ligne.equals("FIN_PARTIE 1;0;2"), "Le classement s'encodent avec ; pour chaque joueur");
+        assertEquals("FIN_PARTIE 1;0;2", ligne, "Le classement s'encodent avec ; pour chaque joueur");
 
         int [] classement = Protocole.decoderClassement(Protocole.donnees(ligne));
 
-        Test.test(classement.length == 3, "On retrouve tout nos joueurs dans le classement");
-        Test.test(classement[0] == 1, "Le premier est le joueur à la position 1");
+        assertEquals(3, classement.length, "On retrouve tout nos joueurs dans le classement");
+        assertEquals(1, classement[0], "Le premier est le joueur à la position 1");
 
     }
 }

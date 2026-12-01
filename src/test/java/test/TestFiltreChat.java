@@ -1,40 +1,40 @@
 package test;
 
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
 import reseau.FiltreChat;
 
-public class TestFiltreChat {
-    public static void main(String[] args) {
-        TestFiltreChat monTest = new TestFiltreChat();
-        monTest.testMessageSansMotInterdit();
-        monTest.testMotInterditMasque();
-        monTest.testMajuscules();
-        monTest.testScunthorpe();
-        monTest.testPlusieursMots();
-    }
+class TestFiltreChat {
 
-    private void testMessageSansMotInterdit() {
+    @Test 
+    void testMessageSansMotInterdit() {
         String texte = "bien joué à tous";
-        Test.test(FiltreChat.censurer(texte).equals("bien joué à tous"), "un message sans mot interdit n'est pas modifié");
+        assertEquals("bien joué à tous", FiltreChat.censurer(texte), "un message sans mot interdit n'est pas modifié");
     }
 
-    private void testMotInterditMasque() {
-        Test.test(FiltreChat.censurer("t'es un idiot").equals("t'es un *****"),
+    @Test
+    void testMotInterditMasque() {
+        assertEquals("t'es un *****", FiltreChat.censurer("t'es un idiot"),
                 "le mot interdit est remplacé par autant d'étoiles que de lettres");
     }
 
-    private void testMajuscules() {
-        Test.test(FiltreChat.censurer("IDIOT").equals("*****"),
+    @Test
+    void testMajuscules() {
+        assertEquals("*****", FiltreChat.censurer("IDIOT"),
                 "le mot interdit est masqué même en majuscules");
     }
 
-    private void testScunthorpe() {
+    @Test
+    void testScunthorpe() {
         String texte = "je suis content";
-        Test.test(FiltreChat.censurer(texte).equals("je suis content"),
+        assertEquals("je suis content", FiltreChat.censurer(texte),
                 "un mot qui contient un mot interdit n'est pas masqué");
     }
 
-    private void testPlusieursMots() {
-        Test.test(FiltreChat.censurer("idiot et con").equals("***** et ***"),
+    @Test 
+    void testPlusieursMots() {
+        assertEquals("***** et ***", FiltreChat.censurer("idiot et con"),
                 "tous les mots interdits du message sont masqués, le reste est conservé");
     }
 }

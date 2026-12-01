@@ -7,12 +7,6 @@ import modele.Pioche;
 import modele.Carte;
 
 class TestPioche {
-	
-	/*@Test
-	void testConstructeur1() {
-		Pioche p = new Pioche();
-		System.out.println(p);
-	}*/
 
 	@Test 
 	void testConstructeur2() {

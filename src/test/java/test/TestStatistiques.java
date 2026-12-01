@@ -1,5 +1,8 @@
 package test;
 
+import static org.junit.jupiter.api.Assertions.*;
+import org.junit.jupiter.api.Test;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,17 +14,7 @@ import modele.ResultatPartie;
 import modele.Statistiques;
 import modele.TypeBot;
 
-public class TestStatistiques {
-    public static void main(String[] args) throws IOException {
-        TestStatistiques monTest = new TestStatistiques();
-        monTest.testToutesLesParties();
-        monTest.testParNiveau();
-        monTest.testAucunePartie();
-        monTest.testFichierAbsent();
-        monTest.testLigneFautiveIgnoree();
-        monTest.testEnregistrerPuisRecharger();
-        monTest.testPourRegles();
-    }
+class TestStatistiques {
 
     // les 4 parties de référence, utilisées par plusieurs tests
     private Statistiques creerStats() {
@@ -34,50 +27,51 @@ public class TestStatistiques {
         return stats;
     }
 
-    private boolean egal(double a, double b) {
-        return Math.abs(a - b) < 0.001;
-    }
-
-    private void testToutesLesParties() {
+    @Test
+    void testToutesLesParties() {
         Statistiques stats = creerStats();
 
-        Test.test(stats.nbParties(null) == 4,         "4 parties au total");
-        Test.test(stats.nbVictoires(null) == 2,       "2 parties / 4");
-        Test.test(stats.meilleurScore(null) == 10,     "le meilleur score est le plus petit : 10");
-        Test.test(egal(stats.scoreMoyen(null), 23.75),    "le score moyen de toutes les parties est 21");
+        assertEquals(4, stats.nbParties(null),         "4 parties au total");
+        assertEquals(2, stats.nbVictoires(null),       "2 parties / 4");
+        assertEquals(10, stats.meilleurScore(null),     "le meilleur score est le plus petit : 10");
+        assertEquals(23.75, stats.scoreMoyen(null), 0.001,    "le score moyen de toutes les parties est 21");
     }
 
-    private void testParNiveau() {
+    @Test
+    void testParNiveau() {
         Statistiques stats = creerStats();
 
-        Test.test(stats.nbParties(TypeBot.EXPERT) == 2,       "2 parties contre le bot expert");
-        Test.test(stats.nbVictoires(TypeBot.EXPERT) == 1,     "1 victoire contre le bot expert");
-        Test.test(stats.meilleurScore(TypeBot.EXPERT) == 20,   "le meilleur score contre l'EXPERT ne tient pas compte des parties contre MOYEN");
-        Test.test(egal(stats.scoreMoyen(TypeBot.EXPERT), 30),  "Le score moyen contre l'EXPERT ne tine tpas en compte des parties contre MOYEN");
+        assertEquals(2, stats.nbParties(TypeBot.EXPERT),       "2 parties contre le bot expert");
+        assertEquals(1, stats.nbVictoires(TypeBot.EXPERT),     "1 victoire contre le bot expert");
+        assertEquals(20, stats.meilleurScore(TypeBot.EXPERT),   "le meilleur score contre l'EXPERT ne tient pas compte des parties contre MOYEN");
+        assertEquals(30, stats.scoreMoyen(TypeBot.EXPERT), 0.001,  "Le score moyen contre l'EXPERT ne tine tpas en compte des parties contre MOYEN");
     }
 
-    private void testAucunePartie() {
+    @Test
+    void testAucunePartie() {
         // cas 1 : des statistiques complètement vides
         Statistiques vide = new Statistiques();
-        Test.test(vide.nbParties(null) == 0,          "aucune partie enregistrée");
-        Test.test(vide.meilleurScore(null) == -1,      "sans partie, le meilleur score vaut -1");
-        Test.test(egal(vide.scoreMoyen(null), -1),     "sans partie, le score moyen vaut -1 (et pas de division par zéro)");
+        assertEquals(0, vide.nbParties(null),          "aucune partie enregistrée");
+        assertEquals(-1, vide.meilleurScore(null),      "sans partie, le meilleur score vaut -1");
+        assertEquals(-1, vide.scoreMoyen(null), 0.001,     "sans partie, le score moyen vaut -1 (et pas de division par zéro)");
 
         // cas 2 : des parties, mais aucune contre ce niveau
         Statistiques stats = creerStats();
-        Test.test(stats.nbParties(TypeBot.FACILE) == 0,       "Aucune partie enregistrée contre le bot FACILE");
-        Test.test(stats.meilleurScore(TypeBot.FACILE) == -1,   "sans partie : le meilleur socre vaut -1");
-        Test.test(egal(stats.scoreMoyen(TypeBot.FACILE), -1),  "sans partie, le score moyen vaut -1");
+        assertEquals(0, stats.nbParties(TypeBot.FACILE),       "Aucune partie enregistrée contre le bot FACILE");
+        assertEquals(-1, stats.meilleurScore(TypeBot.FACILE),   "sans partie : le meilleur socre vaut -1");
+        assertEquals(-1, stats.scoreMoyen(TypeBot.FACILE), 0.001,  "sans partie, le score moyen vaut -1");
     }
 
-    private void testFichierAbsent() throws IOException {
+    @Test
+    void testFichierAbsent() throws IOException {
         Path fichier = Files.createTempFile("stats", ".txt");
         Files.delete(fichier);                     // on s'assure qu'il n'existe pas
         Statistiques stats = Statistiques.charger(fichier);
-        Test.test(stats.nbParties(null) == 0, "Il n'y a aucune parties dans le fichier");
+        assertEquals(0, stats.nbParties(null), "Il n'y a aucune parties dans le fichier");
     }
 
-    private void testLigneFautiveIgnoree() throws IOException {
+    @Test
+    void testLigneFautiveIgnoree() throws IOException {
         Path fichier = Files.createTempFile("stats", ".txt");
         Files.write(fichier, List.of(
             "2026-11-29;EXPERT;3;40;non",
@@ -85,11 +79,12 @@ public class TestStatistiques {
             "2026-11-29;MOYEN;3;10;oui",
             "hier;EXPERT;3;42;non"));
         Statistiques stats = Statistiques.charger(fichier);
-        Test.test(stats.nbParties(null) == 2, "La ligne abimée est ignorée, les autres sont lues");
+        assertEquals(2, stats.nbParties(null), "La ligne abimée est ignorée, les autres sont lues");
         Files.delete(fichier);
     }
 
-    private void testEnregistrerPuisRecharger() throws IOException {
+    @Test
+    void testEnregistrerPuisRecharger() throws IOException {
         Path fichier = Files.createTempFile("stats", ".txt");
         LocalDate jour = LocalDate.of(2026, 11, 29);
         
@@ -98,13 +93,14 @@ public class TestStatistiques {
         stats.enregistrer(new ResultatPartie(jour, TypeBot.MOYEN, 3, 15, true), fichier);
         
         Statistiques relues = Statistiques.charger(fichier);
-        Test.test(relues.nbParties(null) == 2,      "les 2 parties enregistrées sont relues");
-        Test.test(relues.meilleurScore(null) == 15,  "le meilleur score est conservé à travers le fichier");
-        Test.test(relues.nbVictoires(null) == 1,    "la victoire est conservée à travers le fichier");
+        assertEquals(2, relues.nbParties(null),      "les 2 parties enregistrées sont relues");
+        assertEquals(15, relues.meilleurScore(null) ,  "le meilleur score est conservé à travers le fichier");
+        assertEquals(1, relues.nbVictoires(null),    "la victoire est conservée à travers le fichier");
         Files.delete(fichier);
     }
 
-    private void testPourRegles() {
+    @Test
+    void testPourRegles() {
         LocalDate jour = LocalDate.of(2026, 11, 29);
         Statistiques stats = new Statistiques();
 
@@ -112,21 +108,21 @@ public class TestStatistiques {
         stats.ajouter(new ResultatPartie(jour, TypeBot.MOYEN, 3, 20, true));
         stats.ajouter(new ResultatPartie(jour, TypeBot.EXPERT, 1, 12, true, 30, true));
 
-        Test.test(stats.pourRegles(OptionsPartie.SEUIL_DEFAUT, false).nbParties(null) == 2,
+        assertEquals(2, stats.pourRegles(OptionsPartie.SEUIL_DEFAUT, false).nbParties(null),
             "2 parties aux règles officielles");
-        Test.test(stats.pourRegles(30, true).nbParties(null) == 1,
+        assertEquals(1, stats.pourRegles(30, true).nbParties(null),
             "1 partie avec un seuil de 30 et la variante");
 
         // 2. les DEUX conditions doivent être vraies (le && est bien un « et »)
-        Test.test(stats.pourRegles(30, false).nbParties(null) == 0,
+        assertEquals(0, stats.pourRegles(30, false).nbParties(null),
                 "le seuil correspond mais pas la variante : aucune partie");
 
         // 3. les calculs fonctionnent sur les statistiques filtrées
-        Test.test(stats.pourRegles(30, true).meilleurScore(null) == 12,
+        assertEquals(12, stats.pourRegles(30, true).meilleurScore(null),
                 "le meilleur score avec ces règles ne tient pas compte des parties classiques");
 
         // 4. pourRegles crée un NOUVEL objet : l'original n'est pas modifié
-        Test.test(stats.nbParties(null) == 3,
+        assertEquals(3, stats.nbParties(null),
                 "les statistiques d'origine contiennent toujours les 3 parties");
     }
 }
