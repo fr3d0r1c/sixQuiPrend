@@ -1,15 +1,10 @@
 @echo off
 rem ============================================================
-rem  lancer.bat : compile puis lance une partie du projet
+rem  lancer.bat : raccourcis vers les commandes Maven
 rem  Utilisation : .\lancer.bat <cible> [arguments]
 rem ============================================================
 
-rem --- le chemin de JavaFX (a adapter si tu changes de version) ---
-set FX=C:\javafx-sdk-27.0.1.1\lib
-set FXOPT=--module-path "%FX%" --add-modules javafx.controls,javafx.media
-set FXRUN=%FXOPT% --enable-native-access=javafx.graphics,javafx.media
-
-rem --- on se place toujours a la racine du projet ---
+rem --- on se place toujours a la racine du projet (la ou est le pom.xml) ---
 cd /d "%~dp0"
 
 if "%1"=="tests"    goto tests
@@ -24,71 +19,56 @@ if "%1"=="enligne"  goto enligne
 goto aide
 
 :tests
-javac -d out modele\*.java reseau\*.java test\*.java || goto erreur
-java -cp out test.TestJeu
-java -cp out test.TestProtocole
-java -cp out test.TestEtatClient
-java -cp out test.TestSimulateurTour
-java -cp out test.TestHistorique
-java -cp out test.TestResultatPartie
-java -cp out test.TestStatistiques
-java -cp out test.TestFiltreChat
+call mvn -q test-compile || goto erreur
+java -cp "target/classes;target/test-classes" test.TestJeu
+java -cp "target/classes;target/test-classes" test.TestProtocole
+java -cp "target/classes;target/test-classes" test.TestEtatClient
+java -cp "target/classes;target/test-classes" test.TestSimulateurTour
+java -cp "target/classes;target/test-classes" test.TestHistorique
+java -cp "target/classes;target/test-classes" test.TestResultatPartie
+java -cp "target/classes;target/test-classes" test.TestStatistiques
+java -cp "target/classes;target/test-classes" test.TestFiltreChat
 goto fin
 
 :console
-javac -d out modele\*.java Application.java || goto erreur
-java -cp out Application
+call mvn -q exec:java@console
 goto fin
 
 :bench
-javac -d out modele\*.java BenchmarkBots.java || goto erreur
-java -cp out BenchmarkBots
+call mvn -q exec:java@bench
 goto fin
 
 :fx
-javac %FXOPT% -d out modele\*.java vue\*.java ApplicationFX.java || goto erreur
-copy /y style.css out\ >nul
-if exist out\sons rmdir /s /q out\sons
-xcopy /y /i sons out\sons >nul
-java %FXRUN% -cp out ApplicationFX
+call mvn -q javafx:run
 goto fin
 
 :serveur
 rem exemple : .\lancer.bat serveur 2 3 EXPERT 70 variante   (2 humains, 3 bots, niveau EXPERT, seuil 70, variante : true)
-javac -d out modele\*.java reseau\*.java || goto erreur
-java -cp out reseau.ServeurJeu %2 %3 %4 %5 %6
+call mvn -q exec:java@serveur "-Dexec.args=%2 %3 %4 %5 %6"
 goto fin
 
 :texte
-javac -d out modele\*.java reseau\*.java || goto erreur
-java -cp out reseau.ClientTexte %2
+call mvn -q exec:java@texte "-Dexec.args=%2"
 goto fin
 
 :auto
 rem exemple : .\lancer.bat auto Robot1
-javac -d out modele\*.java reseau\*.java || goto erreur
-java -cp out reseau.ClientAuto %2
+call mvn -q exec:java@auto "-Dexec.args=%2"
 goto fin
 
 :clientfx
-javac %FXOPT% -d out modele\*.java reseau\*.java client\*.java || goto erreur
-copy /y style.css out\ >nul
-java %FXRUN% -cp out client.ConsoleReseauFX %2
+call mvn -q javafx:run@clientfx
 goto fin
 
 :enligne
-javac %FXOPT% -d out modele\*.java reseau\*.java vue\*.java client\*.java || goto erreur
-copy /y style.css out\ >nul
-if exist out\sons rmdir /s /q out\sons
-xcopy /y /i sons out\sons >nul
-java %FXRUN% -cp out client.ApplicationReseauFX
+call mvn -q javafx:run@enligne
 goto fin
 
 :aide
 echo.
 echo Utilisation : .\lancer.bat ^<cible^> [arguments]
 echo.
-echo   tests              tests unitaires (TestJeu, TestProtocole, TestEtatClient, TestSimulateurTour, TestHistorique, TestResultatPartie, TestFiltreChat)
+echo   tests              tests unitaires (TestJeu, TestProtocole, TestEtatClient, TestSimulateurTour, TestHistorique, TestResultatPartie, TestFiltreChat, TestStatistiques)
 echo   console            le jeu en console
 echo   bench              le benchmark des bots
 echo   fx                 le jeu graphique en local
@@ -96,7 +76,7 @@ echo   serveur H B  [NIVEAU]  [SEUIL] [variante]
 echo                        le serveur de jeu (H humains, B bots)
 echo   texte [adresse]    un client a la main
 echo   auto PSEUDO        un client automatique
-echo   clientfx           le client graphique en reseau
+echo   clientfx           la console de debogage du protocole
 echo   enligne            le jeu graphique en ligne
 echo.
 goto fin

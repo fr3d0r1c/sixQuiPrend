@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- 1. L'identité du projet -->
+    <groupId>io.github.fr3d0r1c</groupId>
+    <artifactId>six-qui-prend</artifactId>
+    <version>4.0-SNAPSHOT</version>
+
+    <!-- 2. Les réglages -->
+    <properties>
+        <maven.compiler.release>27</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <javafx.version>27.0.1.1</javafx.version>
+    </properties>
+
+    <!-- 3. Les dépendances -->
+    <dependencies>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-controls</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.openjfx</groupId>
+            <artifactId>javafx-media</artifactId>
+            <version>${javafx.version}</version>
+        </dependency>
+    </dependencies>
+
+    <!-- 4. Comment lancer -->
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.openjfx</groupId>
+                <artifactId>javafx-maven-plugin</artifactId>
+                <version>0.0.8</version>
+                <configuration>
+                    <mainClass>ApplicationFX</mainClass>
+                    <options>
+                        <option>--enable-native-access=javafx.graphics,javafx.media</option>
+                    </options>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>enligne</id>
+                        <configuration>
+                            <mainClass>client.ApplicationReseauFX</mainClass>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>clientfx</id>
+                        <configuration>
+                            <mainClass>client.ConsoleReseauFX</mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.8.0</version>
+                <executions>
+                    <execution>
+                        <id>serveur</id>
+                        <configuration>
+                            <mainClass>reseau.ServeurJeu</mainClass>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>console</id>
+                        <configuration>
+                            <mainClass>Application</mainClass>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>bench</id>
+                        <configuration>
+                            <mainClass>BenchmarkBots</mainClass>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>texte</id>
+                        <configuration>
+                            <mainClass>reseau.ClientTexte</mainClass>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>auto</id>
+                        <configuration>
+                            <mainClass>reseau.ClientAuto</mainClass>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

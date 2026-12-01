@@ -14,7 +14,7 @@ public class Application {
 		System.out.print("Combien de joueur (2 à 10) ? ");
 		nbJoueurs = lireEntier(2, 10);
 
-		jeu = new Jeu(nbJoueurs);
+		jeu = new Jeu();
 
 		System.out.print("Bonjour, qui es-tu ? ");
 		String nom = clavier.nextLine();
