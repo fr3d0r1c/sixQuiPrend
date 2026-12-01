@@ -15,27 +15,29 @@ Ce projet a été réalisé dans le cadre du cours de programmation orientée ob
 
 ## Prérequis
 
-- Un **JDK Java** récent (Java 17 au minimum pour la console, les tests et le serveur).
-- Le **SDK JavaFX** pour l'interface graphique (le projet est développé avec JavaFX 27). Il faut un JDK compatible avec la version de JavaFX installée : voir les prérequis sur le site de Gluon. Le jeu utilise les modules `javafx.controls` et `javafx.media` (pour les sons).
-- Sous Windows, le script `lancer.bat` compile puis lance chaque partie du projet. Le chemin de JavaFX se règle en haut du script (`set FX=...`).
+- Un **JDK 27** : le `pom.xml` compile pour Java 27 (`maven.compiler.release`).
+- **Apache Maven** (3.9 ou plus récent), avec son dossier `bin` dans le `PATH`. `mvn -v` doit répondre et afficher le bon JDK.
+- **Rien d'autre à installer pour JavaFX** : Maven télécharge tout seul les modules `javafx-controls` et `javafx-media` (pour les sons) dans sa version 27, au premier lancement.
 
 ## Lancer le projet
 
-Toutes les commandes se tapent à la racine du projet. Le script compile toujours avant de lancer, et ne lance **rien** si la compilation échoue.
+Le projet est construit avec **Maven**. Toutes les commandes se tapent à la racine du projet, là où se trouve le `pom.xml`. Maven compile ce qui a changé avant de lancer, et ne lance **rien** si la compilation échoue.
 
-| Commande | Ce qu'elle lance |
-| --- | --- |
-| `.\lancer.bat fx` | le jeu graphique en local, contre 1 à 9 bots |
-| `.\lancer.bat console` | le jeu en console (la V1) |
-| `.\lancer.bat tests` | les tests unitaires (`TestJeu`, `TestProtocole`, `TestEtatClient`, `TestSimulateurTour`, `TestHistorique`, `TestResultatPartie`, `TestStatistiques`, `TestFiltreChat`) |
-| `.\lancer.bat bench` | le benchmark des bots |
-| `.\lancer.bat serveur H B [NIVEAU] [SEUIL] [variante]` | le serveur de jeu en ligne, pour `H` humains et `B` bots (voir [Les options de partie](#les-options-de-partie)) |
-| `.\lancer.bat enligne` | le client graphique pour jouer en ligne |
-| `.\lancer.bat auto PSEUDO` | un client automatique (il joue toujours sa première carte), pratique pour les tests |
-| `.\lancer.bat texte [adresse]` | un client en mode texte, pour taper les messages du protocole à la main |
-| `.\lancer.bat clientfx` | une console graphique qui affiche les messages échangés avec le serveur |
+| Ce qu'on lance | Commande Maven | Raccourci Windows |
+| --- | --- | --- |
+| le jeu graphique en local, contre 1 à 9 bots | `mvn javafx:run` | `.\lancer.bat fx` |
+| le client graphique pour jouer en ligne | `mvn javafx:run@enligne` | `.\lancer.bat enligne` |
+| le serveur de jeu en ligne, pour `H` humains et `B` bots (voir [Les options de partie](#les-options-de-partie)) | `mvn compile exec:java@serveur "-Dexec.args=H B [NIVEAU] [SEUIL] [variante]"` | `.\lancer.bat serveur H B …` |
+| le jeu en console (la V1) | `mvn compile exec:java@console` | `.\lancer.bat console` |
+| le benchmark des bots | `mvn compile exec:java@bench` | `.\lancer.bat bench` |
+| un client automatique (il joue toujours sa première carte), pratique pour les tests | `mvn compile exec:java@auto "-Dexec.args=PSEUDO"` | `.\lancer.bat auto PSEUDO` |
+| un client en mode texte, pour taper les messages du protocole à la main | `mvn compile exec:java@texte "-Dexec.args=adresse"` | `.\lancer.bat texte [adresse]` |
+| une console graphique qui affiche les messages échangés avec le serveur (débogage) | `mvn javafx:run@clientfx` | `.\lancer.bat clientfx` |
+| les tests unitaires (JUnit) | `mvn test` | `.\lancer.bat tests` |
 
-Sans argument, `.\lancer.bat` affiche la liste des cibles.
+- **Deux plugins** se partagent les lancements : `javafx-maven-plugin` pour les programmes qui ouvrent une fenêtre JavaFX (il ajoute les modules et l'option `--enable-native-access`), et `exec-maven-plugin` pour tous les autres. Chaque programme est une **exécution** du plugin, appelée par son nom après `@`.
+- **Dans PowerShell, les guillemets autour de `-Dexec.args=…` sont obligatoires** : sans eux, PowerShell coupe l'argument au premier point et Maven reçoit `.args=…`.
+- `lancer.bat` ne contient plus aucune logique de compilation : chaque cible appelle une seule commande Maven, en mode silencieux (`-q`). Sans argument, il affiche la liste des cibles.
 
 ## Le jeu graphique (JavaFX)
 
@@ -98,11 +100,10 @@ La partie démarre quand tous les humains attendus sont connectés. Le serveur c
 
 Le serveur n'utilise aucune classe de JavaFX : il peut donc tourner sur une machine sans écran, par exemple un serveur Linux.
 
-**Sur la machine serveur** (ici sous Linux, seuls les dossiers `modele` et `reseau` sont nécessaires) :
+**Sur la machine serveur** (ici sous Linux, avec un JDK 27 et Maven installés) :
 
 ```bash
-javac -d out modele/*.java reseau/*.java
-java -cp out reseau.ServeurJeu 2 2                  # options facultatives : NIVEAU SEUIL variante
+mvn -q compile exec:java@serveur -Dexec.args="2 2"     # options facultatives : NIVEAU SEUIL variante
 ```
 
 - Le serveur écoute sur le **port TCP 5555**, sur toutes les interfaces.
@@ -251,48 +252,58 @@ Les 31 parties restantes se sont terminées sur une égalité pour la première 
 
 ## Architecture
 
+Le projet suit l'**arborescence standard de Maven** : le code dans `src/main/java`, les ressources dans `src/main/resources`, les tests dans `src/test/java`. Maven compile tout dans `target/`, qui est ignoré par git.
+
 ```text
 sixQuiPrend/
-├── Application.java        interface console (V1)
-├── ApplicationFX.java      jeu graphique en local
-├── BenchmarkBots.java      tournoi automatique entre bots
-├── lancer.bat              compile et lance chaque partie du projet
-├── style.css               le style de l'interface graphique (table, cartes, halos, couleurs)
-├── modele/                 les règles du jeu, sans aucun affichage
-│   ├── Jeu.java                déroulement d'un tour (étape par étape), d'une manche et d'une partie, mémoire des cartes vues
-│   ├── OptionsPartie.java      seuil de fin et variante tactique
-│   ├── Historique.java         les 50 dernières lignes de l'historique (poses, ramassages, messages du chat)
-│   ├── ResultatPartie.java     le résultat d'une partie, et sa ligne dans stats.txt
-│   ├── Statistiques.java       les calculs (victoires, meilleur score, moyenne), la lecture et l'écriture de stats.txt
-│   ├── InfosPartie.java        ce qu'une vue a besoin de savoir sur une partie (interface)
-│   ├── EtatTour.java           CARTE_POSEE, ATTENTE_CHOIX ou TOUR_FINI
-│   ├── Carte, Serie, Main, Pile, Pioche, Joueur, CarteJouee
-│   ├── TypeBot.java            les 5 niveaux de bots (enum)
-│   ├── StrategieBot.java       interface commune à tous les bots
-│   ├── BotAleatoire, BotFacile, BotMoyen, BotDifficile, BotExpert
-│   ├── EtatSimule.java         copie légère de la table pour les simulations de l'EXPERT
-│   └── SimulateurTour.java     calcule le coût d'une carte sur un tour simulé
-├── vue/                    les composants JavaFX
-│   ├── CarteVue, PlateauVue, MainVue, ScoresVue, FinPartieVue
-│   ├── HistoriqueVue.java      le panneau de l'historique
-│   ├── StatsVue.java           les statistiques de l'écran d'accueil
-│   └── Sons.java               les sons de pose et de ramassage
-├── reseau/                 le serveur et le protocole
-│   ├── ServeurJeu.java         le serveur de jeu (un thread par client)
-│   ├── ClientJeu.java          côté serveur : la connexion avec un joueur
-│   ├── Protocole.java          encodage et décodage des messages
-│   ├── FiltreChat.java         la longueur maximale et le masquage des mots interdits
-│   ├── ClientTexte, ClientAuto clients de test
-│   └── ServeurEcho, ServeurChat…   exercices d'apprentissage des sockets
-├── client/                 le client graphique en ligne
-│   ├── ApplicationReseauFX.java    écran de connexion + écran de jeu en ligne
-│   ├── Connexion.java              le socket, avec un thread de lecture
-│   ├── EtatClient.java             la partie vue par le client, reconstruite à partir des messages
-│   └── ConsoleReseauFX.java        console de débogage du protocole
-├── sons/                   les fichiers WAV des sons
-├── docs/                   les images du README
-└── test/                   tests unitaires
+├── pom.xml                         la description du projet pour Maven (Java 27, JavaFX, plugins de lancement)
+├── lancer.bat                      raccourcis Windows vers les commandes Maven
+├── docs/                           les images du README
+└── src/
+    ├── main/
+    │   ├── java/
+    │   │   ├── Application.java        interface console (V1)
+    │   │   ├── ApplicationFX.java      jeu graphique en local
+    │   │   ├── BenchmarkBots.java      tournoi automatique entre bots
+    │   │   ├── modele/                 les règles du jeu, sans aucun affichage
+    │   │   │   ├── Jeu.java                déroulement d'un tour (étape par étape), d'une manche et d'une partie, mémoire des cartes vues
+    │   │   │   ├── OptionsPartie.java      seuil de fin et variante tactique
+    │   │   │   ├── Historique.java         les 50 dernières lignes de l'historique (poses, ramassages, messages du chat)
+    │   │   │   ├── ResultatPartie.java     le résultat d'une partie, et sa ligne dans stats.txt
+    │   │   │   ├── Statistiques.java       les calculs (victoires, meilleur score, moyenne), la lecture et l'écriture de stats.txt
+    │   │   │   ├── InfosPartie.java        ce qu'une vue a besoin de savoir sur une partie (interface)
+    │   │   │   ├── EtatTour.java           CARTE_POSEE, ATTENTE_CHOIX ou TOUR_FINI
+    │   │   │   ├── Carte, Serie, Main, Pile, Pioche, Joueur, CarteJouee
+    │   │   │   ├── TypeBot.java            les 5 niveaux de bots (enum)
+    │   │   │   ├── StrategieBot.java       interface commune à tous les bots
+    │   │   │   ├── BotAleatoire, BotFacile, BotMoyen, BotDifficile, BotExpert
+    │   │   │   ├── EtatSimule.java         copie légère de la table pour les simulations de l'EXPERT
+    │   │   │   └── SimulateurTour.java     calcule le coût d'une carte sur un tour simulé
+    │   │   ├── vue/                    les composants JavaFX
+    │   │   │   ├── CarteVue, PlateauVue, MainVue, ScoresVue, FinPartieVue
+    │   │   │   ├── HistoriqueVue.java      le panneau de l'historique
+    │   │   │   ├── StatsVue.java           les statistiques de l'écran d'accueil
+    │   │   │   └── Sons.java               les sons de pose et de ramassage
+    │   │   ├── reseau/                 le serveur et le protocole
+    │   │   │   ├── ServeurJeu.java         le serveur de jeu (un thread par client)
+    │   │   │   ├── ClientJeu.java          côté serveur : la connexion avec un joueur
+    │   │   │   ├── Protocole.java          encodage et décodage des messages
+    │   │   │   ├── FiltreChat.java         la longueur maximale et le masquage des mots interdits
+    │   │   │   ├── ClientTexte, ClientAuto clients de test
+    │   │   │   └── ServeurEcho, ServeurChat…   exercices d'apprentissage des sockets
+    │   │   └── client/                 le client graphique en ligne
+    │   │       ├── ApplicationReseauFX.java    écran de connexion + écran de jeu en ligne
+    │   │       ├── Connexion.java              le socket, avec un thread de lecture
+    │   │       ├── EtatClient.java             la partie vue par le client, reconstruite à partir des messages
+    │   │       └── ConsoleReseauFX.java        console de débogage du protocole
+    │   └── resources/              tout ce qui est chargé avec getResource("/...")
+    │       ├── style.css               le style de l'interface graphique (table, cartes, halos, couleurs)
+    │       └── sons/                   les fichiers WAV des sons
+    └── test/
+        └── java/test/              les tests unitaires (JUnit 6)
 ```
+
+**Les ressources sont cherchées dans le classpath.** `style.css` et les sons sont chargés avec `getClass().getResource("/...")`, qui cherche le fichier parmi les classes compilées et non dans le dossier courant. Maven copie justement `src/main/resources` dans `target/classes` : le passage à Maven n'a demandé aucune modification du code Java pour les trouver.
 
 **Séparation des règles et de l'affichage.** Toutes les règles se trouvent dans `modele/`, qui n'importe ni JavaFX ni rien du réseau. C'est ce qui permet au benchmark de jouer des milliers de parties sans écran, et au serveur de tourner sur une machine sans interface graphique.
 
@@ -318,19 +329,44 @@ Les vues affichent donc l'une ou l'autre sans changer une ligne de leur code.
 
 ## Tests
 
-- `test.TestJeu` : les règles, les bots (dont l'EXPERT et ses adversaires simulés), le tour étape par étape, la mémoire des cartes vues, les options de partie, la variante tactique et le remplacement d'un joueur par un bot (152 tests).
-- `test.TestSimulateurTour` : le coût d'une carte sur un tour simulé, et la vérification que la simulation ne modifie pas la vraie partie (6 tests).
-- `test.TestProtocole` : l'encodage et le décodage de chaque message, avec des tests d'aller-retour (25 tests).
-- `test.TestEtatClient` : la reconstruction de la partie côté client à partir des messages reçus, dont la remise à zéro pour rejouer et la fin du choix de série quand le serveur ramasse à la place du joueur (24 tests).
-- `test.TestHistorique` : l'ajout des lignes, la limite des 50 lignes, la remise à zéro et les messages du chat (13 tests).
-- `test.TestResultatPartie` : le passage d'une partie à sa ligne de texte et inversement, les anciennes lignes à 5 champs et le refus des lignes invalides (18 tests).
-- `test.TestStatistiques` : les calculs par niveau, les cas sans aucune partie, la lecture d'un fichier absent ou abîmé et le filtre par règles (24 tests).
-- `test.TestFiltreChat` : le masquage des mots interdits, sans tenir compte des majuscules, et seulement pour des mots entiers (5 tests).
-- Une classe de test par classe du modèle : `TestCarte`, `TestSerie`, `TestMain`, `TestPile`, `TestPioche` et `TestJoueur`.
+Les tests sont écrits avec **JUnit 6** et lancés par Maven :
+
+```text
+mvn test                (ou .\lancer.bat tests)
+```
+
+Maven compile le code et les tests, puis le plugin Surefire trouve tout seul les classes de `src/test/java` et lance chacune de leurs méthodes `@Test`. À la fin, il affiche le nombre de tests lancés, et la commande **échoue** dès qu'une vérification échoue : c'est ce qui permettra à l'intégration continue de refuser un code cassé.
+
+| Classe | Tests | Ce qui est testé |
+| --- | --- | --- |
+| `TestJeu` | 63 | les règles, les bots (dont l'EXPERT et ses adversaires simulés), le tour étape par étape, la mémoire des cartes vues, les options de partie, la variante tactique et le remplacement d'un joueur par un bot |
+| `TestSimulateurTour` | 5 | le coût d'une carte sur un tour simulé, et la vérification que la simulation ne modifie pas la vraie partie |
+| `TestProtocole` | 10 | l'encodage et le décodage de chaque message, avec des tests d'aller-retour |
+| `TestEtatClient` | 6 | la reconstruction de la partie côté client à partir des messages reçus, dont la remise à zéro pour rejouer et la fin du choix de série quand le serveur ramasse à la place du joueur |
+| `TestHistorique` | 6 | l'ajout des lignes, la limite des 50 lignes, la remise à zéro et les messages du chat |
+| `TestResultatPartie` | 5 | le passage d'une partie à sa ligne de texte et inversement, les anciennes lignes à 5 champs et le refus des lignes invalides |
+| `TestStatistiques` | 7 | les calculs par niveau, les cas sans aucune partie, la lecture d'un fichier absent ou abîmé et le filtre par règles |
+| `TestFiltreChat` | 5 | le masquage des mots interdits, sans tenir compte des majuscules, et seulement pour des mots entiers |
+| `TestCarte`, `TestSerie`, `TestMain`, `TestPile`, `TestPioche`, `TestJoueur` | 34 | les classes de base du modèle (V1) |
+| **Total** | **141** | |
 
 Les fichiers créés par les tests (pour `Statistiques`) sont des fichiers temporaires : les tests ne touchent jamais au vrai `stats.txt`.
 
-**Limite connue.** Un test de l'EXPERT, dans `TestJeu`, dépend du hasard de ses simulations et peut échouer de temps en temps. La correction est prévue pour la V4 : donner au bot un générateur aléatoire avec une graine fixe pendant les tests.
+**Le passage à JUnit (étape 4.2).** Avant, chaque classe de test était un programme avec un `main`, et une vérification ratée affichait simplement « error » au milieu des autres lignes, sans faire échouer quoi que ce soit. La migration a aussi révélé :
+
+- six classes de la V1 (`TestCarte`, `TestSerie`…) que plus aucun script ne lançait depuis des semaines ;
+- des vérifications trop faibles, par exemple une condition `a && b` qui passait dès qu'une seule des deux était fausse, ou un test qui ne vérifiait rien du tout.
+
+Les vérifications utilisent la méthode la plus précise possible (`assertEquals`, `assertSame`, `assertThrows`…), pour qu'un échec affiche la valeur attendue **et** la valeur obtenue.
+
+**Tester un bot qui utilise le hasard.** L'EXPERT tire au hasard la répartition des cartes inconnues dans ses simulations, ce qui rendait deux de ses tests instables. Le `Random` lui est maintenant **injecté** par son constructeur (`new BotExpert(new Random(graine))`), et le jeu normal garde un vrai hasard avec `new BotExpert()`. Une graine fixe rend un test reproductible, mais ne prouve le comportement que pour cette graine : en essayant plusieurs graines, il est apparu que ces deux choix de l'EXPERT sont des **tendances**, pas des certitudes (les deux cartes en jeu coûtent presque pareil sur l'ensemble de la manche). Ces deux tests font donc jouer l'EXPERT avec **20 graines fixes** et vérifient qu'il fait le bon choix dans la grande majorité des cas :
+
+| Test | Mesuré | Seuil |
+| --- | --- | --- |
+| jouer d'abord la carte menacée (le 18 plutôt que le 41) | 18 fois sur 20 | 15 |
+| éviter la 6e carte (le 45 plutôt que le 22) | 17 fois sur 20 | 14 |
+
+Les tests restent entièrement reproductibles, et ils échoueront si une modification de l'EXPERT dégrade vraiment ses choix.
 
 ## Versions
 
@@ -346,4 +382,8 @@ Les fichiers créés par les tests (pour `Statistiques`) sont des fichiers tempo
   - du confort de jeu : historique des coups, glisser-déposer, sons ;
   - des statistiques sauvegardées dans `stats.txt`, affichées sur l'accueil selon les règles choisies ;
   - un jeu en ligne complet : le même confort qu'en local, un chat filtré, un délai de jeu avec compte à rebours, et le bouton « Rejouer » sans relancer le serveur.
-- **v4** (pistes) : un serveur qui se remet à zéro quand tous les humains sont partis, des salons et la reconnexion d'un joueur, un générateur aléatoire à graine fixe pour les tests de l'EXPERT, Maven avec JUnit 5 et l'intégration continue (GitHub Actions), puis l'hébergement du serveur (Docker, accès à distance, chiffrement TLS, limitation du nombre de messages).
+- **v4** (en cours) :
+  - **4.1** : le projet est construit avec **Maven** (arborescence standard, JavaFX téléchargé automatiquement, un lancement par exécution de plugin). Comme Maven compile tout le projet à chaque fois, il a révélé un bug caché depuis la V3 : le jeu console ne compilait plus ;
+  - **4.2** : les tests passent à **JUnit 6** (141 tests lancés par `mvn test`), et le hasard de l'EXPERT est injecté pour rendre ses tests reproductibles ;
+  - la suite, prévue : l'intégration continue (GitHub Actions), un serveur qui se remet à zéro quand tous les humains sont partis, des salons et la reconnexion d'un joueur, puis l'hébergement du serveur (Docker, accès à distance, chiffrement TLS, limitation du nombre de messages) ;
+- **v5** (prévue) : un client web en Vue.js, relié au même serveur par des WebSockets.

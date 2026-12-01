@@ -36,7 +36,7 @@ goto fin
 
 :serveur
 rem exemple : .\lancer.bat serveur 2 3 EXPERT 70 variante   (2 humains, 3 bots, niveau EXPERT, seuil 70, variante : true)
-call mvn -q complie exec:java@serveur "-Dexec.args=%2 %3 %4 %5 %6"
+call mvn -q compile exec:java@serveur "-Dexec.args=%2 %3 %4 %5 %6"
 goto fin
 
 :texte
