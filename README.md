@@ -1,5 +1,7 @@
 # Six qui prend
 
+[![Tests](https://github.com/fr3d0r1c/sixQuiPrend/actions/workflows/ci.yaml/badge.svg)](https://github.com/fr3d0r1c/sixQuiPrend/actions/workflows/ci.yaml)
+
 ## Présentation
 
 Adaptation en Java du jeu de cartes **6 qui prend !** (Wolfgang Kramer, 1994). À chaque tour, les joueurs posent une carte en même temps. Les cartes viennent compléter quatre séries, et celui qui pose la 6e carte d'une série la ramasse avec toutes ses têtes de bœuf. La partie s'arrête dès qu'un joueur dépasse 66 têtes (seuil réglable), et c'est le joueur qui en a le moins qui gagne.
@@ -368,6 +370,18 @@ Les vérifications utilisent la méthode la plus précise possible (`assertEqual
 
 Les tests restent entièrement reproductibles, et ils échoueront si une modification de l'EXPERT dégrade vraiment ses choix.
 
+### L'intégration continue
+
+À chaque `git push`, sur n'importe quelle branche, et à chaque pull request, **GitHub Actions** lance automatiquement les tests (fichier `.github/workflows/ci.yaml`) :
+
+1. une machine Linux neuve récupère le code ;
+2. elle installe le JDK 27 d'Oracle, la même version que celle du `pom.xml` ;
+3. elle lance `mvn -B test`.
+
+Le résultat apparaît à côté de chaque commit sur GitHub (une coche verte ou une croix rouge), et le badge en haut de ce README montre l'état de la branche principale. Le dossier `.m2` de Maven est gardé en cache d'une exécution à l'autre, pour ne pas retélécharger JavaFX et JUnit à chaque fois : une exécution prend environ 25 secondes.
+
+La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler du code JavaFX n'affiche rien, et aucun test n'ouvre de fenêtre. C'est un bénéfice direct de la séparation entre les règles (`modele/`) et l'affichage (`vue/`) : tout ce qui est testé se teste sans interface graphique.
+
 ## Versions
 
 - **v1** (tag git `v1`) : version rendue pour le TP. Jeu complet en console contre des bots aléatoires.
@@ -385,5 +399,6 @@ Les tests restent entièrement reproductibles, et ils échoueront si une modific
 - **v4** (en cours) :
   - **4.1** : le projet est construit avec **Maven** (arborescence standard, JavaFX téléchargé automatiquement, un lancement par exécution de plugin). Comme Maven compile tout le projet à chaque fois, il a révélé un bug caché depuis la V3 : le jeu console ne compilait plus ;
   - **4.2** : les tests passent à **JUnit 6** (141 tests lancés par `mvn test`), et le hasard de l'EXPERT est injecté pour rendre ses tests reproductibles ;
-  - la suite, prévue : l'intégration continue (GitHub Actions), un serveur qui se remet à zéro quand tous les humains sont partis, des salons et la reconnexion d'un joueur, puis l'hébergement du serveur (Docker, accès à distance, chiffrement TLS, limitation du nombre de messages) ;
+  - **4.3** : l'**intégration continue** avec GitHub Actions lance les 141 tests à chaque push, sur une machine Linux ;
+  - la suite, prévue : un serveur qui se remet à zéro quand tous les humains sont partis, des salons et la reconnexion d'un joueur, puis l'hébergement du serveur (Docker, accès à distance, chiffrement TLS, limitation du nombre de messages) ;
 - **v5** (prévue) : un client web en Vue.js, relié au même serveur par des WebSockets.
