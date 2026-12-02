@@ -24,6 +24,8 @@ public class EtatClient implements InfosPartie {
     private int nbPosees = 0;
     private boolean nouveauTour = true;
 
+    private String jeton;
+
     public EtatClient() {
         for (int i = 0; i < 4; i++) {
             series[i] = new Serie();
@@ -88,7 +90,13 @@ public class EtatClient implements InfosPartie {
             if (valeurs[0] == maPosition) {
                 doisChoisirSerie = false;
             }
+        } else if (commande.equals("JETON")) {
+            jeton = donnees;
         }
+    }
+
+    public String getJeton() {
+        return this.jeton;
     }
 
     public void aJoueUneCarte() {

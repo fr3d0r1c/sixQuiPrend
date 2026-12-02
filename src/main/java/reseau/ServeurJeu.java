@@ -3,8 +3,7 @@ package reseau;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.*;
 import java.util.concurrent.*;
 
 import modele.Carte;
@@ -33,6 +32,8 @@ public class ServeurJeu {
     private final ScheduledExecutorService minuteur = Executors.newSingleThreadScheduledExecutor();
     private ScheduledFuture<?> delaiEnCours;
     private int numeroAttente = 0;
+
+    private final Map<String, Joueur> jetons = new HashMap<>();
 
     public ServeurJeu(int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options) {
         this.nbHumains = nbHumains;
@@ -177,6 +178,8 @@ public class ServeurJeu {
         client.setJoueur(joueur);
         client.envoyer("BIENVENUE " + jeu.positionDe(joueur));
 
+        donnerJeton(client, joueur);
+
         // 3. le dernier humain attendu est arrivé : on complète avec les bots, puis on prévient tout le monde
         if (jeu.getNombreJoueurs() == nbHumains) {
             for (int i = 1; i <= nbBots; i++) {
@@ -235,6 +238,7 @@ public class ServeurJeu {
     private void nouvellePartie() {
         Jeu ancien = jeu;
         jeu = new Jeu(options);
+        jetons.clear();
         prets.clear();
 
         for (int i = 0; i < ancien.getNombreJoueurs(); i++) {
@@ -244,6 +248,7 @@ public class ServeurJeu {
             if (client != null) {
                 apres = new Joueur(avant.getNom(), false);
                 client.setJoueur(apres);
+                donnerJeton(client, apres);
             } else {
                 apres = new Joueur(avant.getNom(), true, niveauBots);
             }
@@ -464,6 +469,7 @@ public class ServeurJeu {
             ClientJeu client = clientDe(choisisseur);
             if (client != null) {
                 client.envoyer("ERREUR Temps écoulé : la série la moins chère a été ramassée pour toi");
+
             }
             annoncerDerniereEtape();
             resoudreTour();
@@ -500,6 +506,13 @@ public class ServeurJeu {
         arreterDelai();
         jeu = new Jeu(options);
         prets.clear();
+        jetons.clear();
         System.out.println("Plus aucun joueur : le serveur attend une nouvelle partie");
+    }
+
+    private void donnerJeton(ClientJeu client, Joueur joueur) {
+        String jeton = UUID.randomUUID().toString();
+        jetons.put(jeton, joueur);
+        client.envoyer("JETON " + jeton);
     }
 }

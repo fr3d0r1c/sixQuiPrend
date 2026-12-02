@@ -96,4 +96,15 @@ class TestEtatClient {
 
         assertFalse(etat.doisChoisirSerie(), "ma série est ramassée : je n'ai plus à choisir");
     }
+
+    @Test
+    void testJeton() {
+        EtatClient etat = new EtatClient();
+
+        assertNull(etat.getJeton(), "avant JETON, le client n'a pas de jeton");
+
+        etat.traiter("JETON 3f2b9c1e-8a4d-4f6b");
+
+        assertEquals("3f2b9c1e-8a4d-4f6b", etat.getJeton(), "le jeton reçu est mémorisé tel quel");
+    }
 }
