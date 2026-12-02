@@ -35,6 +35,12 @@ public class ServeurJeu {
 
     private final Map<String, Joueur> jetons = new HashMap<>();
 
+    public static final int DELAI_RETOUR = 120;
+
+    private final Map<Joueur, Long> reservations = new HashMap<>();
+
+    private long finDuDelai;
+
     public ServeurJeu(int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options) {
         this.nbHumains = nbHumains;
         this.nbBots = nbBots;
@@ -104,6 +110,7 @@ public class ServeurJeu {
 
         System.out.println(joueur.getNom() + " est parti : un bot prend sa place");
         joueur.devenirBot(niveauBots);
+        reservations.put(joueur, System.currentTimeMillis() + DELAI_RETOUR * 1000L);
         diffuser(Protocole.encoderJoueurs(jeu));
 
         if (jeu.estFinie()) {
@@ -146,6 +153,8 @@ public class ServeurJeu {
             traiterRejouer(client);
         } else if (commande.equals("CHAT")) {
             traiterChat(client, donnees);
+        } else if (commande.equals("RETOUR")){
+            traiterRetour(client, donnees);
         } else {
             client.envoyer("ERREUR Commande inconnue : " + commande);
         }
@@ -240,6 +249,7 @@ public class ServeurJeu {
         jeu = new Jeu(options);
         jetons.clear();
         prets.clear();
+        reservations.clear();
 
         for (int i = 0; i < ancien.getNombreJoueurs(); i++) {
             Joueur avant = ancien.getJoueur(i);
@@ -447,6 +457,7 @@ public class ServeurJeu {
     private void demarrerDelai(int secondes) {
         arreterDelai();
         int numero = numeroAttente;
+        finDuDelai = System.currentTimeMillis() + secondes * 1000L;
         delaiEnCours = minuteur.schedule(() -> delaiEcoule(numero), secondes, TimeUnit.SECONDS);
     }
 
@@ -507,6 +518,7 @@ public class ServeurJeu {
         jeu = new Jeu(options);
         prets.clear();
         jetons.clear();
+        reservations.clear();
         System.out.println("Plus aucun joueur : le serveur attend une nouvelle partie");
     }
 
@@ -514,5 +526,47 @@ public class ServeurJeu {
         String jeton = UUID.randomUUID().toString();
         jetons.put(jeton, joueur);
         client.envoyer("JETON " + jeton);
+    }
+
+    private void traiterRetour(ClientJeu client, String jeton) {
+        if (client.getJoueur() != null) {
+            client.envoyer("ERREUR Tu es déjà dans la partie");
+            return;
+        }
+        Joueur joueur = jetons.get(jeton);
+        if (joueur == null) {
+            client.envoyer("ERREUR Jeton invalide");
+            return;
+        }
+        Long limite = reservations.get(joueur);
+        if (limite == null) {
+            client.envoyer("ERREUR Ce joueur est déjà connecté");
+            return;
+        }
+        if (System.currentTimeMillis() > limite) {
+            client.envoyer("ERREUR Trop tard : ta place a été donnée au bot");
+            return;
+        }
+
+        reservations.remove(joueur);
+        jetons.remove(jeton); 
+        joueur.redevenirHumain();
+        client.setJoueur(joueur);
+        client.envoyer("BIENVENUE " + jeu.positionDe(joueur));
+        donnerJeton(client, joueur);                 // un NOUVEAU jeton
+        System.out.println(joueur.getNom() + " est revenu");
+        diffuser(Protocole.encoderJoueurs(jeu)); 
+
+        client.envoyer(Protocole.encoderSeries(jeu));
+        client.envoyer(Protocole.encoderScores(jeu));
+        client.envoyer(Protocole.encoderMain(joueur.getMain()));
+        if (jeu.estFinie()) {
+            client.envoyer(Protocole.encoderClassement(jeu));
+        } else if (!jeu.estTourEnCours() && !jeu.aChoisi(joueur)) {
+            client.envoyer("A_TOI_DE_JOUER");
+            long millisRestantes = finDuDelai - System.currentTimeMillis();
+            int secondes = (int) Math.ceil(millisRestantes / 1000.0);
+            client.envoyer("DELAI " + secondes);
+        }
     }
 }
