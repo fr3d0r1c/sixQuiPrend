@@ -8,6 +8,7 @@ public class Joueur {
     private boolean avatar;
     private TypeBot typeBot;
     private StrategieBot strategie;
+    private static final String SUFFIXE_BOT = " (bot)";
 
     public Joueur(String nom, boolean estUnAvatar, TypeBot typeBot) {
         this.nom = nom;
@@ -61,7 +62,16 @@ public class Joueur {
         this.avatar = true;
         this.typeBot = type;
         this.strategie = type.creerStrategie();
-        this.nom = this.nom + " (bot)";
+        this.nom = this.nom + SUFFIXE_BOT;
     }
 
+    public void redevenirHumain() {
+        this.avatar = false;
+        this.typeBot = null;
+        this.strategie = null;
+        if (this.nom.endsWith(SUFFIXE_BOT)) {
+            int calcul = this.nom.length() - SUFFIXE_BOT.length();
+            this.nom = this.nom.substring(0, calcul);
+        }
+    }
 }

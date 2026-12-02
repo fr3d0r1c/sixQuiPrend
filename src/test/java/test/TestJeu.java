@@ -926,6 +926,31 @@ public class TestJeu {
         assertTrue(alice.getNom().equals("alice (bot)"), "le nom indique de c'est un bot");
     }
 
+    @Test 
+    void testRedevenirHumain() {
+        Joueur alice = new Joueur("alice", false);
+        alice.getMain().ajouterCarte(new Carte(42));
+        alice.ajouterPoints(12);
+
+        alice.devenirBot(TypeBot.MOYEN);
+        alice.redevenirHumain();
+        assertFalse(alice.estAvatar(), "n'est plus un avatar");
+        assertNull(alice.getStrategie(), "n'a plus de stratégie");
+        assertEquals("alice", alice.getNom(), "a retouvé son nom exact, sans \" (bot)\"");
+        assertEquals(42, alice.getMain().getCarte(0).getValeur(), "sa carte est toujours dans sa main");
+        assertEquals(12, alice.getNombreDePoints(), "ses 12 points sont toujours là");
+    }
+
+    @Test 
+    void testRedevenirHumainSansAvoirEteBot() {
+        Joueur joueur = new Joueur("alice", false);
+
+        joueur.redevenirHumain();
+
+        assertEquals("alice", joueur.getNom(), "le nom d'un joueur qui n'a jamais été un bot reste intact");
+        assertFalse(joueur.estAvatar(), "il est toujours humain");
+    }
+
     @Test
     void testPreparerTourCarteDejaChoisie() {
         Jeu jeu = creerJeuAvecSeries();
