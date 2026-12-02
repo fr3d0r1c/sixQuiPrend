@@ -6,6 +6,8 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 import java.util.Scanner;
+import java.nio.charset.StandardCharsets;
+import java.io.OutputStreamWriter;
 
 public class ClientTexte {
     public static void main(String[] args) throws IOException {
@@ -16,8 +18,8 @@ public class ClientTexte {
         Socket socket = new Socket(adresse, 5555);
         System.out.println("Connecté au serveur !");
 
-        BufferedReader entree = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-        PrintWriter sortie = new PrintWriter(socket.getOutputStream(), true);
+        BufferedReader entree = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+        PrintWriter sortie = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
         Scanner clavier = new Scanner(System.in);
 
         new Thread(() -> {

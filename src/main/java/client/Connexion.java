@@ -4,6 +4,7 @@ import java.io.*;
 import java.net.Socket;
 import java.util.function.Consumer;
 import javafx.application.Platform;
+import java.nio.charset.StandardCharsets;
 
 public class Connexion {
     private final Socket socket;
@@ -11,8 +12,8 @@ public class Connexion {
 
     public Connexion(String adresse, int port, Consumer<String> quandMessage) throws IOException {
         socket = new Socket(adresse, port);
-        sortie = new PrintWriter(socket.getOutputStream(), true);
-        BufferedReader entree = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+        sortie = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
+        BufferedReader entree = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
 
         Thread lecteur = new Thread(() -> {
             try {

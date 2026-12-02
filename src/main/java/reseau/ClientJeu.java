@@ -6,6 +6,8 @@ import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 import modele.Joueur;
+import java.nio.charset.StandardCharsets;
+import java.io.OutputStreamWriter;
 
 public class ClientJeu implements Runnable {
     private final Socket socket;
@@ -16,7 +18,7 @@ public class ClientJeu implements Runnable {
     public ClientJeu(Socket socket, ServeurJeu serveur) throws IOException {
         this.socket = socket;
         this.serveur = serveur;
-        this.sortie = new PrintWriter(socket.getOutputStream(), true);   // existe AVANT que le client soit visible des autres
+        this.sortie = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);   // existe AVANT que le client soit visible des autres
     }
 
     public void envoyer(String message) {
@@ -34,7 +36,7 @@ public class ClientJeu implements Runnable {
     @Override
     public void run() {
         try {
-            BufferedReader entree = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+            BufferedReader entree = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
 
             // CHANGE : plus de pseudo à lire en premier, chaque ligne va au serveur
             String ligne;

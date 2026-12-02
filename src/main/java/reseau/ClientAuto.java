@@ -5,13 +5,15 @@ import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
+import java.nio.charset.StandardCharsets;
+import java.io.OutputStreamWriter;
 
 public class ClientAuto {
     public static void main(String[] args) throws IOException {
         String pseudo = args[0];
         Socket socket = new Socket("localhost", 5555);
-        BufferedReader entree = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-        PrintWriter sortie = new PrintWriter(socket.getOutputStream(), true); 
+        BufferedReader entree = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
+        PrintWriter sortie = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true); 
 
         sortie.println("NOM " + pseudo);
         int[] main = new int[0];

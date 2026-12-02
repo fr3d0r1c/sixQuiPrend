@@ -4,6 +4,8 @@ rem  lancer.bat : raccourcis vers les commandes Maven
 rem  Utilisation : .\lancer.bat <cible> [arguments]
 rem ============================================================
 
+chcp 65001 >nul
+
 rem --- on se place toujours a la racine du projet (la ou est le pom.xml) ---
 cd /d "%~dp0"
 
