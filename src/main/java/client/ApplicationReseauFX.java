@@ -15,7 +15,7 @@ import javafx.stage.Stage;
 import modele.Carte;
 import modele.Historique;
 import reseau.Protocole;
-import reseau.ServeurJeu;
+import reseau.Salon;
 import vue.*;
 import javafx.scene.layout.StackPane;
 import javafx.scene.input.*;
@@ -405,7 +405,7 @@ public class ApplicationReseauFX extends Application {
     }
 
     private void demarrerReconnexion() {
-        finReconnexion = System.currentTimeMillis() + ServeurJeu.DELAI_RETOUR * 1000L;                      // maintenant + la durée de la réservation du serveur
+        finReconnexion = System.currentTimeMillis() + Salon.DELAI_RETOUR * 1000L;                      // maintenant + la durée de la réservation du serveur
         info.setText("Connexion perdue : reconnexion en cours...");
         reconnexion = new Timeline(new KeyFrame(Duration.seconds(INTERVALLE_RECONNEXION), e -> tenterReconnexion()));
         reconnexion.setCycleCount(Timeline.INDEFINITE);
