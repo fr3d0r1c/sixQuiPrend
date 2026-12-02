@@ -48,7 +48,7 @@ public class ApplicationReseauFX extends Application {
 
     private Label chrono;
     private Timeline decompte;
-    private int secondesRestantes;
+    private long finDuDelai;
 
     // ===== la file d'attente des messages =====
     private final ArrayDeque<String> file = new ArrayDeque<>();
@@ -219,8 +219,7 @@ public class ApplicationReseauFX extends Application {
             }
 
             if (commande.equals("DELAI")) {
-                secondesRestantes = Integer.parseInt(Protocole.donnees(message));
-                chrono.setText("⏱ " + secondesRestantes + " s");
+                chrono.setText("⏱ " + secondesRestantes() + " s");
                 decompte.playFromStart();
             }
             if (commande.equals("POSE") || commande.equals("FIN_PARTIE") || commande.equals("DECONNECTE")) {
@@ -265,12 +264,12 @@ public class ApplicationReseauFX extends Application {
         });
 
         decompte = new Timeline(new KeyFrame(Duration.seconds(1), e -> {
-            secondesRestantes--;
-            if (secondesRestantes <= 0) {
+            int restantes = secondesRestantes();
+            if (restantes <= 0) {
                 decompte.stop();
                 chrono.setText("");
             } else {
-                chrono.setText("⏱ " + secondesRestantes + " s");
+                chrono.setText("⏱ " + restantes + " s");
             }
         }));
         decompte.setCycleCount(Timeline.INDEFINITE);
@@ -327,8 +326,17 @@ public class ApplicationReseauFX extends Application {
     }
 
     private void recevoir(String message) {
+        if (Protocole.commande(message).equals("DELAI")) {
+            int secondes = Integer.parseInt(Protocole.donnees(message));
+            finDuDelai = System.currentTimeMillis() + secondes * 1000;
+        }
         file.add(message);
         traiterFile();
+    }
+
+    private int secondesRestantes() {
+        long millisRestantes = finDuDelai - System.currentTimeMillis();
+        return (int) Math.ceil(millisRestantes / 1000.0);
     }
 
     private void traiterFile() {
