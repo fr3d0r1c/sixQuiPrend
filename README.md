@@ -39,6 +39,7 @@ Le projet est construit avec **Maven**. Toutes les commandes se tapent à la rac
 
 - **Deux plugins** se partagent les lancements : `javafx-maven-plugin` pour les programmes qui ouvrent une fenêtre JavaFX (il ajoute les modules et l'option `--enable-native-access`), et `exec-maven-plugin` pour tous les autres. Chaque programme est une **exécution** du plugin, appelée par son nom après `@`.
 - **Dans PowerShell, les guillemets autour de `-Dexec.args=…` sont obligatoires** : sans eux, PowerShell coupe l'argument au premier point et Maven reçoit `.args=…`.
+- `lancer.bat` passe aussi la console Windows en UTF-8 (`chcp 65001`), pour que les accents et les emojis du chat s'affichent correctement dans le terminal du serveur et du client texte.
 - `lancer.bat` ne contient plus aucune logique de compilation : chaque cible appelle une seule commande Maven, en mode silencieux (`-q`). Sans argument, il affiche la liste des cibles.
 
 ## Le jeu graphique (JavaFX)
@@ -136,6 +137,7 @@ Les clients n'ouvrent que des connexions **sortantes** : il n'y a rien à ouvrir
 | Un joueur ferme sa fenêtre en pleine partie | Un **bot prend sa place** (son nom devient « pseudo (bot) ») et la partie continue pour les autres, même s'il fallait attendre sa carte ou son choix de série. |
 | Un joueur reste connecté mais ne joue plus | Au bout du délai (30 s pour une carte, 15 s pour une série), le serveur joue à sa place et la partie continue. |
 | Un joueur part pendant que les autres attendent de rejouer | Il est remplacé par un bot, et la nouvelle partie démarre dès que tous les joueurs restants ont cliqué sur « Rejouer ». |
+| Le dernier joueur humain part (en pleine partie ou sur l'écran de fin) | Le serveur **se remet à zéro** : il arrête son minuteur, oublie la partie et attend de nouveaux joueurs, sans être relancé. Sans ça, les bots continuaient à jouer seuls, un tour toutes les 30 secondes, et plus personne ne pouvait rejoindre. |
 | Le serveur s'arrête | Le client affiche « Connexion perdue avec le serveur » et désactive les clics. |
 | Pseudo vide, trop long ou déjà pris (sans tenir compte des majuscules) | Le serveur refuse avec un message d'erreur. Le joueur peut réessayer sur la même connexion. |
 | Serveur injoignable | L'écran de connexion l'indique, et on peut recliquer une fois le serveur lancé. |
@@ -144,7 +146,7 @@ Les clients n'ouvrent que des connexions **sortantes** : il n'y a rien à ouvrir
 
 ### Le protocole
 
-Les messages sont des lignes de texte. Le premier mot est la commande et la suite contient les données. Les joueurs sont toujours désignés par leur **position** (0, 1, 2…), dans l'ordre du message `JOUEURS`.
+Les messages sont des lignes de texte, **toujours encodées en UTF-8** : le serveur et tous les clients le précisent explicitement en ouvrant leurs flux, au lieu de dépendre de l'encodage par défaut de la machine. Le premier mot est la commande et la suite contient les données. Les joueurs sont toujours désignés par leur **position** (0, 1, 2…), dans l'ordre du message `JOUEURS`.
 
 **Du client vers le serveur :**
 
@@ -181,7 +183,7 @@ Les messages sont des lignes de texte. Le premier mot est la commande et la suit
 
 Les options de partie n'ont demandé **aucun nouveau message** : c'est le serveur qui crée la partie et applique les règles, les clients se contentent d'afficher ce qu'il leur envoie.
 
-**Le délai est décidé par le serveur.** Le compte à rebours du client n'est qu'un affichage : c'est le minuteur du serveur qui fait foi. Comme le message `DELAI` passe par la file d'attente des animations, le compte à rebours peut démarrer avec un léger retard sur le minuteur du serveur.
+**Le délai est décidé par le serveur.** Le compte à rebours du client n'est qu'un affichage : c'est le minuteur du serveur qui fait foi. Le message `DELAI` passe par la file d'attente des animations, et peut donc être traité plusieurs secondes après son arrivée. Pour que le compte à rebours reste juste, le client calcule **l'heure de fin du délai dès la réception du message**, avec sa propre horloge, avant de le mettre dans la file. Le chrono affiche ensuite le temps qui reste jusqu'à cette heure, recalculé à chaque mise à jour : il démarre donc sous 30 secondes si les animations ont pris du temps. Le serveur envoie une **durée** et pas une heure, car les horloges de deux machines ne sont jamais parfaitement synchronisées : seul le temps de transport sur le réseau, de quelques millisecondes, sépare les deux minuteurs.
 
 ## Les bots
 
@@ -400,5 +402,6 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - **4.1** : le projet est construit avec **Maven** (arborescence standard, JavaFX téléchargé automatiquement, un lancement par exécution de plugin). Comme Maven compile tout le projet à chaque fois, il a révélé un bug caché depuis la V3 : le jeu console ne compilait plus ;
   - **4.2** : les tests passent à **JUnit 6** (141 tests lancés par `mvn test`), et le hasard de l'EXPERT est injecté pour rendre ses tests reproductibles ;
   - **4.3** : l'**intégration continue** avec GitHub Actions lance les 141 tests à chaque push, sur une machine Linux ;
-  - la suite, prévue : un serveur qui se remet à zéro quand tous les humains sont partis, des salons et la reconnexion d'un joueur, puis l'hébergement du serveur (Docker, accès à distance, chiffrement TLS, limitation du nombre de messages) ;
+  - **4.4** : un **serveur plus fiable** : il se remet à zéro quand le dernier humain part, ses échanges sont explicitement en UTF-8, et le compte à rebours du client est calculé à partir de l'heure de fin du délai ;
+  - la suite, prévue : la reconnexion d'un joueur et des salons, puis l'hébergement du serveur (Docker, accès à distance, chiffrement TLS, limitation du nombre de messages) ;
 - **v5** (prévue) : un client web en Vue.js, relié au même serveur par des WebSockets.
