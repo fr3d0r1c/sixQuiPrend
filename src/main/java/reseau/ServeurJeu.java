@@ -96,6 +96,11 @@ public class ServeurJeu {
             return;
         }
 
+        if (!resteDesHumains()) {
+            reinitialiser();
+            return;
+        }
+
         System.out.println(joueur.getNom() + " est parti : un bot prend sa place");
         joueur.devenirBot(niveauBots);
         diffuser(Protocole.encoderJoueurs(jeu));
@@ -480,5 +485,21 @@ public class ServeurJeu {
             jeu.preparerTour();
             resoudreTour();
         }
+    }
+
+    private boolean resteDesHumains() {
+        for (ClientJeu c : clients) {
+            if (c.getJoueur() != null) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private void reinitialiser() {
+        arreterDelai();
+        jeu = new Jeu(options);
+        prets.clear();
+        System.out.println("Plus aucun joueur : le serveur attend une nouvelle partie");
     }
 }
