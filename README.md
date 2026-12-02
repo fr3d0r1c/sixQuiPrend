@@ -134,15 +134,47 @@ Les clients n'ouvrent que des connexions **sortantes** : il n'y a rien à ouvrir
 
 | Situation | Ce qui se passe |
 | --- | --- |
-| Un joueur ferme sa fenêtre en pleine partie | Un **bot prend sa place** (son nom devient « pseudo (bot) ») et la partie continue pour les autres, même s'il fallait attendre sa carte ou son choix de série. |
+| Un joueur perd la connexion en pleine partie (coupure réseau, Wi-Fi…) | Un **bot prend sa place** (son nom devient « pseudo (bot) ») et la partie continue pour les autres. Sa place lui est **réservée pendant 2 minutes** : son client se reconnecte tout seul et il reprend la partie là où elle en est (voir « La reconnexion » plus bas). |
+| Un joueur ferme sa fenêtre en pleine partie | Même chose : un bot joue à sa place. Une nouvelle fenêtre ne connaît pas son jeton, elle ne peut donc pas reprendre sa place : le bot finit la partie. |
 | Un joueur reste connecté mais ne joue plus | Au bout du délai (30 s pour une carte, 15 s pour une série), le serveur joue à sa place et la partie continue. |
 | Un joueur part pendant que les autres attendent de rejouer | Il est remplacé par un bot, et la nouvelle partie démarre dès que tous les joueurs restants ont cliqué sur « Rejouer ». |
-| Le dernier joueur humain part (en pleine partie ou sur l'écran de fin) | Le serveur **se remet à zéro** : il arrête son minuteur, oublie la partie et attend de nouveaux joueurs, sans être relancé. Sans ça, les bots continuaient à jouer seuls, un tour toutes les 30 secondes, et plus personne ne pouvait rejoindre. |
-| Le serveur s'arrête | Le client affiche « Connexion perdue avec le serveur » et désactive les clics. |
+| Le dernier joueur humain part en pleine partie | Le serveur garde la partie **2 minutes**, au cas où un joueur revient. Si personne n'est revenu, il **se remet à zéro** : il arrête son minuteur, oublie la partie et attend de nouveaux joueurs, sans être relancé. Sans ça, les bots continuaient à jouer seuls, un tour toutes les 30 secondes, et plus personne ne pouvait rejoindre. |
+| Le dernier joueur humain part sur l'écran de fin, ou avant le début de la partie | Il n'y a rien à reprendre : le serveur se remet à zéro tout de suite. |
+| Le serveur s'arrête | Le client désactive les clics et essaie de se reconnecter toutes les 3 secondes. Au bout de 2 minutes, il affiche « Connexion perdue définitivement ». |
+| Quelqu'un se connecte au port 5555 sans rejoindre la partie (pas de `NOM` accepté, ni de `RETOUR`) | Il ne reçoit **rien** : le serveur ne diffuse les messages de la partie (séries, scores, chat…) qu'aux clients qui ont un joueur. Avant la 4.5, une connexion anonyme, ou un client refusé parce que la partie était complète, pouvait suivre toute la partie et lire le chat. |
 | Pseudo vide, trop long ou déjà pris (sans tenir compte des majuscules) | Le serveur refuse avec un message d'erreur. Le joueur peut réessayer sur la même connexion. |
 | Serveur injoignable | L'écran de connexion l'indique, et on peut recliquer une fois le serveur lancé. |
 | Message invalide (carte absente de la main, mauvais numéro de série, commande inconnue, message de chat vide ou trop long…) | Le serveur répond `ERREUR` et ignore le message : **le serveur ne fait jamais confiance au client**. |
 | Option de lancement invalide | Le serveur ne démarre pas et affiche un message clair, avec la liste des niveaux possibles. |
+
+### La reconnexion
+
+Un joueur qui perd la connexion (Wi-Fi coupé, PC en veille…) peut **reprendre sa place** pendant **2 minutes** (`ServeurJeu.DELAI_RETOUR`). Pendant ce temps, un bot joue pour lui, et la partie ne l'attend pas.
+
+**Le jeton.** Quand le serveur accepte un joueur, il lui envoie un **jeton secret** : un identifiant aléatoire (`UUID`), impossible à deviner. Pour revenir, le client envoie `RETOUR <jeton>` au lieu de `NOM`. Le pseudo ne suffit pas : n'importe qui pourrait taper « alice » et voler sa place. Le jeton n'est jamais affiché dans les logs du serveur ni envoyé aux autres joueurs.
+
+**Ce que vérifie le serveur**, dans cet ordre :
+
+| Situation | Réponse |
+| --- | --- |
+| le client a déjà un joueur | `ERREUR Tu es déjà dans la partie` |
+| le jeton est inconnu (faux, ou déjà utilisé) | `ERREUR Jeton invalide` |
+| le joueur de ce jeton est toujours connecté | `ERREUR Ce joueur est déjà connecté` (on ne peut pas voler la place de quelqu'un qui joue) |
+| les 2 minutes sont passées | `ERREUR Trop tard : ta place a été donnée au bot` |
+
+Sinon, le joueur redevient humain (son nom perd le « (bot) »), et il reçoit **un nouveau jeton** : l'ancien est détruit dès qu'il a servi, pour qu'un jeton intercepté ne serve qu'une fois.
+
+**Reprendre la partie là où elle en est.** Le serveur envoie au joueur qui revient tout ce qu'il faut pour reconstruire son écran : `BIENVENUE`, le nouveau `JETON`, les joueurs, les séries, les scores et sa main. Puis il regarde **l'état de la partie**, et non les derniers messages envoyés :
+
+- la partie est finie : le classement ;
+- un choix de série est en cours : `CHOISIS_SERIE` si c'est à lui de choisir, sinon `ATTENTE_SERIE` avec la position de celui qui choisit ;
+- les joueurs choisissent leur carte, et il n'a pas encore joué : `A_TOI_DE_JOUER`.
+
+Dans les deux derniers cas, il reçoit aussi `DELAI` avec le **temps qui reste vraiment** (par exemple `DELAI 46` s'il revient 14 secondes après le début d'un délai d'une minute), et pas le délai complet. Le serveur garde pour cela l'heure de fin du délai en cours.
+
+**Pendant l'absence, le bot ne joue pas tout de suite.** Le joueur absent est traité comme un joueur qui ne répond pas : c'est le minuteur qui joue à sa place quand le délai expire. Un joueur qui revient vite retrouve donc sa main et son choix en attente, au lieu de découvrir que le bot a déjà joué pour lui.
+
+**Côté client.** Le client JavaFX garde son jeton en mémoire. S'il perd la connexion pendant la partie, il désactive les clics, puis il tente de se reconnecter **toutes les 3 secondes** en envoyant `RETOUR`, pendant 2 minutes au plus. Le joueur n'a rien à faire. Avec le client texte, il suffit de relancer le client et de taper `RETOUR <jeton>`.
 
 ### Le protocole
 
@@ -153,6 +185,7 @@ Les messages sont des lignes de texte, **toujours encodées en UTF-8** : le serv
 | Message | Exemple | Rôle |
 | --- | --- | --- |
 | `NOM <pseudo>` | `NOM Fred` | rejoindre la partie |
+| `RETOUR <jeton>` | `RETOUR 3f2a…` | reprendre sa place après une déconnexion |
 | `CARTE <valeur>` | `CARTE 42` | jouer une carte de sa main |
 | `SERIE <numéro>` | `SERIE 2` | choisir la série à ramasser (de 0 à 3) |
 | `CHAT <texte>` | `CHAT bien joué` | envoyer un message aux autres joueurs |
@@ -162,7 +195,8 @@ Les messages sont des lignes de texte, **toujours encodées en UTF-8** : le serv
 
 | Message | Exemple | Rôle |
 | --- | --- | --- |
-| `BIENVENUE <position>` | `BIENVENUE 1` | le pseudo est accepté, voici ta position |
+| `BIENVENUE <position>` | `BIENVENUE 1` | le pseudo (ou le retour) est accepté, voici ta position |
+| `JETON <jeton>` | `JETON 3f2a…` | ton jeton secret, à garder pour revenir après une déconnexion (un nouveau est envoyé à chaque retour et à chaque nouvelle partie) |
 | `JOUEURS <nom>;<nom>;…` | `JOUEURS Fred;Alice;Bot 1` | les noms des joueurs, dans l'ordre des positions |
 | `MAIN <v> <v> …` | `MAIN 3 15 27 42` | ta main (renvoyée après chaque carte jouée) |
 | `SERIES <cartes>\|<cartes>\|…` | `SERIES 10,22\|30\|45,47\|90` | les quatre séries |
@@ -329,7 +363,7 @@ Les vues affichent donc l'une ou l'autre sans changer une ligne de leur code.
 
 **Le minuteur du serveur et les annulations.** Le délai de jeu utilise un `ScheduledExecutorService`, qui exécute une action au bout de N secondes dans un autre thread. Le danger : le joueur peut jouer pile au moment où le délai expire, et le serveur jouerait alors une deuxième fois à sa place. Pour l'éviter, chaque attente reçoit un **numéro**, augmenté à chaque fois qu'une attente se termine. Quand le minuteur se déclenche, il vérifie que son numéro est toujours le numéro en cours, sinon il ne fait rien. Avec `synchronized`, le minuteur et les messages des joueurs ne peuvent pas modifier la partie en même temps.
 
-**Pas de nombres magiques.** Les valeurs des règles ont un nom et ne sont écrites qu'une fois : `OptionsPartie.SEUIL_DEFAUT` (66), `Pioche.NB_CARTES_MAX` (104), `Historique.TAILLE_MAX` (50), `FiltreChat.LONGUEUR_MAX` (100), `ServeurJeu.DELAI_CARTE` (30 s) et `ServeurJeu.DELAI_SERIE` (15 s). La pioche connaît son propre nombre de cartes (`getNombreCartes()`), ce qui a permis d'ajouter la variante tactique sans toucher au reste des règles.
+**Pas de nombres magiques.** Les valeurs des règles ont un nom et ne sont écrites qu'une fois : `OptionsPartie.SEUIL_DEFAUT` (66), `Pioche.NB_CARTES_MAX` (104), `Historique.TAILLE_MAX` (50), `FiltreChat.LONGUEUR_MAX` (100), `ServeurJeu.DELAI_CARTE` (30 s), `ServeurJeu.DELAI_SERIE` (15 s) et `ServeurJeu.DELAI_RETOUR` (120 s). La pioche connaît son propre nombre de cartes (`getNombreCartes()`), ce qui a permis d'ajouter la variante tactique sans toucher au reste des règles.
 
 ## Tests
 
@@ -343,16 +377,16 @@ Maven compile le code et les tests, puis le plugin Surefire trouve tout seul les
 
 | Classe | Tests | Ce qui est testé |
 | --- | --- | --- |
-| `TestJeu` | 63 | les règles, les bots (dont l'EXPERT et ses adversaires simulés), le tour étape par étape, la mémoire des cartes vues, les options de partie, la variante tactique et le remplacement d'un joueur par un bot |
+| `TestJeu` | 65 | les règles, les bots (dont l'EXPERT et ses adversaires simulés), le tour étape par étape, la mémoire des cartes vues, les options de partie, la variante tactique, le remplacement d'un joueur par un bot et son retour (le nom retrouve sa forme d'origine) |
 | `TestSimulateurTour` | 5 | le coût d'une carte sur un tour simulé, et la vérification que la simulation ne modifie pas la vraie partie |
 | `TestProtocole` | 10 | l'encodage et le décodage de chaque message, avec des tests d'aller-retour |
-| `TestEtatClient` | 6 | la reconstruction de la partie côté client à partir des messages reçus, dont la remise à zéro pour rejouer et la fin du choix de série quand le serveur ramasse à la place du joueur |
+| `TestEtatClient` | 7 | la reconstruction de la partie côté client à partir des messages reçus, dont la remise à zéro pour rejouer, la fin du choix de série quand le serveur ramasse à la place du joueur et la mémorisation du jeton |
 | `TestHistorique` | 6 | l'ajout des lignes, la limite des 50 lignes, la remise à zéro et les messages du chat |
 | `TestResultatPartie` | 5 | le passage d'une partie à sa ligne de texte et inversement, les anciennes lignes à 5 champs et le refus des lignes invalides |
 | `TestStatistiques` | 7 | les calculs par niveau, les cas sans aucune partie, la lecture d'un fichier absent ou abîmé et le filtre par règles |
 | `TestFiltreChat` | 5 | le masquage des mots interdits, sans tenir compte des majuscules, et seulement pour des mots entiers |
 | `TestCarte`, `TestSerie`, `TestMain`, `TestPile`, `TestPioche`, `TestJoueur` | 34 | les classes de base du modèle (V1) |
-| **Total** | **141** | |
+| **Total** | **144** | |
 
 Les fichiers créés par les tests (pour `Statistiques`) sont des fichiers temporaires : les tests ne touchent jamais au vrai `stats.txt`.
 
@@ -403,5 +437,6 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - **4.2** : les tests passent à **JUnit 6** (141 tests lancés par `mvn test`), et le hasard de l'EXPERT est injecté pour rendre ses tests reproductibles ;
   - **4.3** : l'**intégration continue** avec GitHub Actions lance les 141 tests à chaque push, sur une machine Linux ;
   - **4.4** : un **serveur plus fiable** : il se remet à zéro quand le dernier humain part, ses échanges sont explicitement en UTF-8, et le compte à rebours du client est calculé à partir de l'heure de fin du délai ;
-  - la suite, prévue : la reconnexion d'un joueur et des salons, puis l'hébergement du serveur (Docker, accès à distance, chiffrement TLS, limitation du nombre de messages) ;
+  - **4.5** : la **reconnexion** : un jeton secret, à usage unique, permet à un joueur déconnecté de reprendre sa place pendant 2 minutes. Le client JavaFX se reconnecte tout seul, et le joueur retrouve la partie là où elle en est, avec le temps qui reste. Les messages de la partie ne sont plus envoyés aux connexions qui n'ont pas de joueur ;
+  - la suite, prévue : des salons, puis l'hébergement du serveur (Docker, accès à distance, chiffrement TLS, limitation du nombre de messages) ;
 - **v5** (prévue) : un client web en Vue.js, relié au même serveur par des WebSockets.
