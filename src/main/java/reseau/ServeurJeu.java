@@ -97,13 +97,14 @@ public class ServeurJeu {
 
     public synchronized void retirer(ClientJeu client) { 
         clients.remove(client);
-
         Joueur joueur = client.getJoueur();
         if (joueur == null) {
             return;
         }
 
-        if (!resteDesHumains()) {
+        boolean partieCommencee = jeu.getNombreJoueurs() == nbHumains + nbBots;
+
+        if (!resteDesHumains() && ( jeu.estFinie() || !partieCommencee )) {
             reinitialiser();
             return;
         }
@@ -113,13 +114,16 @@ public class ServeurJeu {
         reservations.put(joueur, System.currentTimeMillis() + DELAI_RETOUR * 1000L);
         diffuser(Protocole.encoderJoueurs(jeu));
 
+        if (!resteDesHumains()) {
+            minuteur.schedule(() -> verifierAbandon(), DELAI_RETOUR ,TimeUnit.SECONDS);
+        }
+
         if (jeu.estFinie()) {
             prets.remove(client);
             lancerSiTousPrets();
             return;
         }
 
-        boolean partieCommencee = jeu.getNombreJoueurs() == nbHumains + nbBots;
         if (!partieCommencee) {
             return;
         }
@@ -568,5 +572,17 @@ public class ServeurJeu {
             int secondes = (int) Math.ceil(millisRestantes / 1000.0);
             client.envoyer("DELAI " + secondes);
         }
+    }
+
+    private synchronized void verifierAbandon() {
+        if (resteDesHumains()) {
+            return;
+        }
+        for (long limite : reservations.values()) {
+            if (System.currentTimeMillis() < limite) {
+                return;
+            }
+        }
+        reinitialiser();
     }
 }
