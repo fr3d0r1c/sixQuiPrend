@@ -15,6 +15,7 @@ import javafx.stage.Stage;
 import modele.Carte;
 import modele.Historique;
 import reseau.Protocole;
+import reseau.ServeurJeu;
 import vue.*;
 import javafx.scene.layout.StackPane;
 import javafx.scene.input.*;
@@ -64,6 +65,10 @@ public class ApplicationReseauFX extends Application {
 
     private FinPartieVue fin;
 
+    private String adresse;            // retenue à la connexion, pour pouvoir se reconnecter
+    private Timeline reconnexion;
+    private long finReconnexion;       // au-delà, la réservation du serveur a expiré
+    private static final int INTERVALLE_RECONNEXION = 3;
 
     @Override
     public void start(Stage fenetre) {
@@ -100,6 +105,7 @@ public class ApplicationReseauFX extends Application {
     }
 
     private void seConnecter(String adresse, String pseudo) {
+        this.adresse = adresse;
         try {
             if (connexion == null) {
                 connexion = new Connexion(adresse, 5555, message -> recevoir(message));
@@ -121,6 +127,10 @@ public class ApplicationReseauFX extends Application {
         if (plateau == null && commande.equals("ERREUR")) {
             statut.setText(etat.getDerniereErreur());
             return;
+        }
+
+        if (plateau != null && deconnecte && commande.equals("ERREUR")) {
+            info.setText(etat.getDerniereErreur());
         }
 
         if (plateau == null && commande.equals("MAIN")) {
@@ -145,7 +155,9 @@ public class ApplicationReseauFX extends Application {
                 connexion = null;
                 return;
             }
-            // pendant la partie : on laisse continuer, le rafraîchissement appellera mettreAJourInfo
+            if (etat.getJeton() != null) {
+                demarrerReconnexion();
+            }
         }
 
         if (commande.equals("FIN_MANCHE")) {
@@ -161,6 +173,10 @@ public class ApplicationReseauFX extends Application {
             numeroTour++;
             historique.ajouterNouveauTour(numeroTour);
             historiqueVue.rafraichir();
+        }
+        
+        if (commande.equals("BIENVENUE")) {
+            deconnecte = false;
         }
 
         if (plateau != null) {
@@ -306,7 +322,6 @@ public class ApplicationReseauFX extends Application {
 
     private void mettreAJourInfo() {
         if (deconnecte == true) {
-            info.setText("Connexion perdue avec le serveur");
             mainVue.setDisable(true);
             return;
         }
@@ -328,7 +343,7 @@ public class ApplicationReseauFX extends Application {
     private void recevoir(String message) {
         if (Protocole.commande(message).equals("DELAI")) {
             int secondes = Integer.parseInt(Protocole.donnees(message));
-            finDuDelai = System.currentTimeMillis() + secondes * 1000;
+            finDuDelai = System.currentTimeMillis() + secondes * 1000L;
         }
         file.add(message);
         traiterFile();
@@ -387,5 +402,28 @@ public class ApplicationReseauFX extends Application {
         }
         connexion.envoyer("CHAT " + texte);
         champ.clear();
+    }
+
+    private void demarrerReconnexion() {
+        finReconnexion = System.currentTimeMillis() + ServeurJeu.DELAI_RETOUR * 1000L;                      // maintenant + la durée de la réservation du serveur
+        info.setText("Connexion perdue : reconnexion en cours...");
+        reconnexion = new Timeline(new KeyFrame(Duration.seconds(INTERVALLE_RECONNEXION), e -> tenterReconnexion()));
+        reconnexion.setCycleCount(Timeline.INDEFINITE);
+        reconnexion.play();
+    }
+
+    private void tenterReconnexion() {
+        if (System.currentTimeMillis() > finReconnexion) {                                 // la réservation a expiré : inutile d'insister
+            reconnexion.stop();
+            info.setText("Connexion perdue définitivement");
+            return;
+        }
+        try {
+            connexion = new Connexion(adresse, 5555, message -> recevoir(message));
+            connexion.envoyer("RETOUR " + etat.getJeton());
+            reconnexion.stop();                    // connecté : on attend la réponse du serveur
+        } catch (IOException ex) {
+            // le serveur ne répond pas : on réessaiera au prochain tick
+        }
     }
 }

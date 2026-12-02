@@ -25,7 +25,6 @@ public class ServeurJeu {
     private Jeu jeu;
     private final ArrayList<ClientJeu> prets = new ArrayList<>();
 
-
     public static final int DELAI_CARTE = 30;
     public static final int DELAI_SERIE = 15;
 
@@ -123,23 +122,14 @@ public class ServeurJeu {
             lancerSiTousPrets();
             return;
         }
-
-        if (!partieCommencee) {
-            return;
-        }
-
-        if (jeu.estTourEnCours()) {
-            resoudreTour();
-        } else if (jeu.tousLesHumainsOntChoisi()) {
-            jeu.preparerTour();
-            resoudreTour();
-        }
      }
 
     public synchronized void diffuser(String message) {
         System.out.println(message);
         for (ClientJeu client : clients) {
-            client.envoyer(message);
+            if (client.getJoueur() != null) {
+                client.envoyer(message);
+            }
         }
     }
 
@@ -566,11 +556,16 @@ public class ServeurJeu {
         client.envoyer(Protocole.encoderMain(joueur.getMain()));
         if (jeu.estFinie()) {
             client.envoyer(Protocole.encoderClassement(jeu));
+        } else if (jeu.attendChoixSerie()) {
+            if (client.getJoueur() == jeu.getJoueurQuiDoitChoisir()) {
+                client.envoyer("CHOISIS_SERIE");
+            } else {
+                client.envoyer("ATTENTE_SERIE " + jeu.positionDe(jeu.getJoueurQuiDoitChoisir()));
+            }
+            client.envoyer("DELAI " + secondesRestantes());
         } else if (!jeu.estTourEnCours() && !jeu.aChoisi(joueur)) {
             client.envoyer("A_TOI_DE_JOUER");
-            long millisRestantes = finDuDelai - System.currentTimeMillis();
-            int secondes = (int) Math.ceil(millisRestantes / 1000.0);
-            client.envoyer("DELAI " + secondes);
+            client.envoyer("DELAI " + secondesRestantes());
         }
     }
 
@@ -584,5 +579,10 @@ public class ServeurJeu {
             }
         }
         reinitialiser();
+    }
+
+    private int secondesRestantes() {
+        long millisRestantes = finDuDelai - System.currentTimeMillis();
+        return (int) Math.ceil(millisRestantes / 1000.0);
     }
 }
