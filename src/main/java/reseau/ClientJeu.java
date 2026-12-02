@@ -14,6 +14,8 @@ public class ClientJeu implements Runnable {
     private final ServeurJeu serveur;
     private final PrintWriter sortie;
     private Joueur joueur;
+    private String pseudo;
+    private Salon salon;
 
     public ClientJeu(Socket socket, ServeurJeu serveur) throws IOException {
         this.socket = socket;
@@ -33,16 +35,39 @@ public class ClientJeu implements Runnable {
         this.joueur = joueur;
     }
 
+    public String getPseudo() {
+        return this.pseudo;
+    }
+
+    public void setPseudo(String pseudo) {
+        this.pseudo = pseudo;
+    }
+
+    public Salon getSalon() {
+        return this.salon;
+    }
+
+    public void setSalon(Salon salon) {
+        this.salon = salon;
+    }
+
     @Override
     public void run() {
         try {
             BufferedReader entree = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
 
-            // CHANGE : plus de pseudo à lire en premier, chaque ligne va au serveur
             String ligne;
             while ((ligne = entree.readLine()) != null) {
-                serveur.recevoir(this, ligne);
+                try {
+                    serveur.recevoir(this, ligne);
+                } catch (RuntimeException e) {
+                    // un bug du serveur : on le journalise, on prévient le client, et on CONTINUE
+                    System.out.println("Erreur en traitant « " + ligne + " » :");
+                    e.printStackTrace();
+                    envoyer("ERREUR Problème au niveau du serveur");
+                }
             }
+            socket.close();
         } catch (IOException e) {
             System.out.println("Connexion perdue : " + e.getMessage());
         } finally {

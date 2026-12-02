@@ -13,30 +13,25 @@ import modele.TypeBot;
 public class Salon {
     
     private final List<ClientJeu> clients = new ArrayList<>();
-
     private final int nbHumains;
     private final int nbBots;
     private final TypeBot niveauBots;
     private final OptionsPartie options;
     private Jeu jeu;
     private final ArrayList<ClientJeu> prets = new ArrayList<>();
-
     public static final int DELAI_CARTE = 30;
     public static final int DELAI_SERIE = 15;
-
     private final ScheduledExecutorService minuteur = Executors.newSingleThreadScheduledExecutor();
     private ScheduledFuture<?> delaiEnCours;
     private int numeroAttente = 0;
-
     private final Map<String, Joueur> jetons = new HashMap<>();
-
     public static final int DELAI_RETOUR = 120;
-
     private final Map<Joueur, Long> reservations = new HashMap<>();
-
+    private final int id;
     private long finDuDelai;
 
-    public Salon(int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options) {
+    public Salon(int id, int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options) {
+        this.id = id;
         this.nbHumains = nbHumains;
         this.nbBots = nbBots;
         this.niveauBots = niveauBots;
@@ -44,8 +39,8 @@ public class Salon {
         this.jeu = new Jeu(options);
     }
 
-    public synchronized void ajouter(ClientJeu client) {
-        clients.add(client);
+    public int getId() {
+        return this.id;
     }
 
     public synchronized void retirer(ClientJeu client) { 
@@ -91,9 +86,7 @@ public class Salon {
         String commande = Protocole.commande(ligne);
         String donnees = Protocole.donnees(ligne);
 
-        if (commande.equals("NOM")) {
-            traiterNom(client, donnees);
-        } else if (commande.equals("CARTE")) {
+        if (commande.equals("CARTE")) {
             traiterCarte(client, donnees);
         } else if (commande.equals("SERIE")) {
             traiterSerie(client, donnees);
@@ -108,31 +101,26 @@ public class Salon {
         }
     }
 
-    private void traiterNom(ClientJeu client, String pseudo) {
-        // 1. les refus
-        if (pseudo.isEmpty() || pseudo.length() > 15 || pseudo.contains(";")) {
-            client.envoyer("ERREUR Pseudo invalide (1 à 15 caractères, sans ;)");
-            return;
-        }
-        if (client.getJoueur() != null) {
-            client.envoyer("ERREUR Tu as déjà un pseudo");
-            return;
-        }
+    public synchronized void entrer(ClientJeu client) {
+
         if (jeu.getNombreJoueurs() >= nbHumains) {
             client.envoyer("ERREUR La partie est complète");
             return;
         }
         for (int i = 0; i < jeu.getNombreJoueurs(); i++) {
-            if (jeu.getJoueur(i).getNom().equalsIgnoreCase(pseudo)) {
+            if (jeu.getJoueur(i).getNom().equalsIgnoreCase(client.getPseudo())) {
                 client.envoyer("ERREUR Nom déjà pris");
                 return;
             }
         }
 
         // 2. on l'accepte
-        Joueur joueur = new Joueur(pseudo, false);
+        clients.add(client);
+        client.setSalon(this);
+        Joueur joueur = new Joueur(client.getPseudo(), false);
         jeu.ajouterJoueur(joueur);
         client.setJoueur(joueur);
+        client.envoyer("SALON " + id);
         client.envoyer("BIENVENUE " + jeu.positionDe(joueur));
 
         donnerJeton(client, joueur);
@@ -455,7 +443,7 @@ public class Salon {
         prets.clear();
         jetons.clear();
         reservations.clear();
-        System.out.println("Plus aucun joueur : le serveur attend une nouvelle partie");
+        System.out.println("Salon n°" + id);
     }
 
     private void donnerJeton(ClientJeu client, Joueur joueur) {
@@ -530,5 +518,9 @@ public class Salon {
 
     public String decrire() {
         return nbHumains + " humains, " + nbBots + " bots, " + "niveau " + niveauBots + ", seuil " + options.getSeuil() + ", variante : " + (options.estVarianteTactique() ? "oui" : "non");
+    }
+
+    public synchronized String resumer() {
+        return id + "," + Math.min(jeu.getNombreJoueurs(), nbHumains) + "/" + nbHumains + "," + nbBots + "," + niveauBots + "," + options.getSeuil() + "," + (options.estVarianteTactique() ? "oui" : "non");
     }
 }
