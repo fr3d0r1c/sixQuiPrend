@@ -76,14 +76,17 @@ public class ServeurJeu {
         return commande.equals("NOM") || commande.equals("SALONS") || commande.equals("CREER") || commande.equals("REJOINDRE") || commande.equals("RETOUR"); 
     }
 
-    private void supprimerSiAbandonne(Salon salon) {
+    private boolean supprimerSiAbandonne(Salon salon) {
         if (salons.get(salon.getId()) != salon) {
-            return;
+            return false;
         }
         if (salon.estAbandonne()) {
             salons.remove(salon.getId(), salon);
             salon.fermer();
+            diffuserSalons();
+            return true;
         }
+        return false;
     }
 
     public synchronized void verifierAbandon(Salon salon) {
@@ -129,6 +132,7 @@ public class ServeurJeu {
         }
         client.setPseudo(pseudo);
         client.envoyer("HALL");
+        client.envoyer(encoderSalons());
     }
 
     private void traiterRejoindre(ClientJeu client, String donnees) {
@@ -150,6 +154,7 @@ public class ServeurJeu {
             return;
         }
         salon.entrer(client);
+        diffuserSalons();
     }
 
     private void traiterCreer(ClientJeu client, String donnees) {
@@ -191,21 +196,35 @@ public class ServeurJeu {
             Salon salon = new Salon(this, prochainId, nbHumains, nbBots, niveau, options);
             salons.put(prochainId, salon);
             prochainId++;
-            System.out.println("Salon " + salon.getId() + " (" + salon.decrire() + ")");
+            System.out.println("Salon " + salon.getId() + "créé (" + salon.decrire() + ")");
             salon.entrer(client);
+            diffuserSalons();
         } catch (IllegalArgumentException e) {
             client.envoyer("ERREUR Option invalide (niveaux possibles : " + Arrays.toString(TypeBot.values()) + ")");
         }
     }
 
-    private void traiterSalons(ClientJeu client) {
+    private String encoderSalons() {
         String texte = "SALONS";
         boolean premier = true;
         for (Salon s : salons.values()) {
             texte = texte + (premier ? " " : ";") + s.resumer();
             premier = false;
         }
-        client.envoyer(texte);
+        return texte;
+    }
+
+    private void traiterSalons(ClientJeu client) {
+        client.envoyer(encoderSalons());
+    }
+
+    private void diffuserSalons() {
+        String texte = encoderSalons();
+        for (ClientJeu c : clients) {
+            if (c.getPseudo() != null && c.getSalon() == null) {
+                c.envoyer(texte);
+            }
+        }
     }
 
     private void traiterQuitter(ClientJeu client) {
@@ -217,7 +236,8 @@ public class ServeurJeu {
         client.setSalon(null);
 
         client.envoyer("HALL");
-
-        supprimerSiAbandonne(salon);
+        if (!supprimerSiAbandonne(salon)) {
+            client.envoyer(encoderSalons());
+        }
     }
 }
