@@ -29,7 +29,7 @@ Le projet est construit avec **Maven**. Toutes les commandes se tapent à la rac
 | --- | --- | --- |
 | le jeu graphique en local, contre 1 à 9 bots | `mvn javafx:run` | `.\lancer.bat fx` |
 | le client graphique pour jouer en ligne | `mvn javafx:run@enligne` | `.\lancer.bat enligne` |
-| le serveur de jeu en ligne, pour `H` humains et `B` bots (voir [Les options de partie](#les-options-de-partie)) | `mvn compile exec:java@serveur "-Dexec.args=H B [NIVEAU] [SEUIL] [variante]"` | `.\lancer.bat serveur H B …` |
+| le serveur de jeu en ligne (les parties se créent ensuite depuis les clients, voir [Le hall et les salons](#le-hall-et-les-salons)) | `mvn compile exec:java@serveur` | `.\lancer.bat serveur` |
 | le jeu en console (la V1) | `mvn compile exec:java@console` | `.\lancer.bat console` |
 | le benchmark des bots | `mvn compile exec:java@bench` | `.\lancer.bat bench` |
 | un client automatique (il joue toujours sa première carte), pratique pour les tests | `mvn compile exec:java@auto "-Dexec.args=PSEUDO"` | `.\lancer.bat auto PSEUDO` |
@@ -61,15 +61,15 @@ Le projet est construit avec **Maven**. Toutes les commandes se tapent à la rac
 | Variante tactique | non | on ne joue qu'avec les cartes de **1 à 10 × nombre de joueurs + 4** (34 cartes à 3 joueurs). Toutes les cartes sont distribuées : chaque carte qu'on n'a pas vue est forcément dans la main d'un adversaire |
 | Niveau des bots (en ligne) | MOYEN | le niveau des bots ajoutés par le serveur, et de ceux qui remplacent un joueur déconnecté |
 
-En local, ces options se choisissent sur l'écran d'accueil. En ligne, elles se passent au serveur, après le nombre d'humains et de bots. Elles sont toutes facultatives, et le niveau ne tient pas compte des majuscules :
+En local, ces options se choisissent sur l'écran d'accueil. En ligne, chaque **salon** a ses propres options : on les choisit en le créant, dans l'écran du hall, ou avec la commande `CREER` du protocole. Elles sont toutes facultatives, et le niveau ne tient pas compte des majuscules :
 
 ```text
-.\lancer.bat serveur 2 3                          (MOYEN, seuil 66, sans variante)
-.\lancer.bat serveur 2 3 expert                   (bots EXPERT)
-.\lancer.bat serveur 1 1 expert 30 variante       (bots EXPERT, seuil 30, variante tactique)
+CREER 2 3                          (2 humains, 3 bots MOYEN, seuil 66, sans variante)
+CREER 2 3 expert                   (bots EXPERT)
+CREER 1 1 expert 30 variante       (bots EXPERT, seuil 30, variante tactique)
 ```
 
-Au démarrage, le serveur affiche les options qu'il a comprises. Une option invalide (niveau inconnu, seuil nul ou négatif) arrête le serveur avec un message clair qui rappelle les niveaux possibles.
+Le seuil doit être compris entre `OptionsPartie.SEUIL_MIN` (10) et `OptionsPartie.SEUIL_MAX` (200) : c'est le modèle qui le vérifie, et les spinners de l'accueil et du hall utilisent les mêmes constantes. Une option invalide (niveau inconnu, seuil hors limites, plus de 10 joueurs…) est refusée avec un message d'erreur qui rappelle les niveaux possibles, et le serveur continue de tourner.
 
 Dans le code, les options sont regroupées dans la classe `OptionsPartie`, que l'on passe au constructeur de `Jeu`. Le constructeur sans argument utilise les règles officielles.
 
@@ -94,10 +94,11 @@ Dans le code, `ResultatPartie` représente une partie (avec `versLigne()` et `de
 
 ### Jouer sur un seul PC
 
-1. Dans un premier terminal : `.\lancer.bat serveur 2 2` (2 humains et 2 bots).
-2. Dans deux autres terminaux : `.\lancer.bat enligne`, puis garder l'adresse `localhost`, choisir un pseudo et cliquer sur « Rejoindre ».
+1. Dans un premier terminal : `.\lancer.bat serveur`.
+2. Dans deux autres terminaux : `.\lancer.bat enligne`, puis garder l'adresse `localhost`, choisir un pseudo et cliquer sur « Se connecter ». Le **hall** s'affiche.
+3. Le premier joueur crée un salon (par exemple 2 humains et 2 bots). Le second le voit apparaître dans sa liste, le sélectionne et clique sur « Rejoindre ».
 
-La partie démarre quand tous les humains attendus sont connectés. Le serveur complète ensuite avec les bots (du niveau choisi au lancement) et enchaîne les manches tout seul.
+La partie démarre quand tous les humains attendus par le salon sont arrivés. Le serveur complète ensuite avec les bots (du niveau choisi à la création du salon) et enchaîne les manches tout seul.
 
 ### Jouer entre deux PC du réseau local
 
@@ -106,7 +107,7 @@ Le serveur n'utilise aucune classe de JavaFX : il peut donc tourner sur une mach
 **Sur la machine serveur** (ici sous Linux, avec un JDK 27 et Maven installés) :
 
 ```bash
-mvn -q compile exec:java@serveur -Dexec.args="2 2"     # options facultatives : NIVEAU SEUIL variante
+mvn -q compile exec:java@serveur
 ```
 
 - Le serveur écoute sur le **port TCP 5555**, sur toutes les interfaces.
@@ -123,6 +124,34 @@ Test-NetConnection 192.168.1.133 -Port 5555     # doit afficher TcpTestSucceeded
 
 Les clients n'ouvrent que des connexions **sortantes** : il n'y a rien à ouvrir dans le pare-feu des machines joueurs.
 
+### Le hall et les salons
+
+Un seul serveur fait tourner **plusieurs parties en même temps**, chacune dans son **salon**, avec ses propres joueurs et ses propres options.
+
+```text
+Connexion (adresse + pseudo) ──NOM──► HALL ──► Écran du hall : la liste des salons, Créer / Rejoindre
+                                                   │  CREER ou REJOINDRE
+                                                   ▼
+                                    SALON, BIENVENUE, MAIN… ──► Écran de jeu
+                                                   ▲                  │
+                                                   └──── HALL ◄── QUITTER (bouton « Quitter le salon »,
+                                                                           ou « Quitter » sur l'écran de fin)
+```
+
+- **Le pseudo** se choisit une fois, dans le hall. Il est **unique sur tout le serveur** (sans tenir compte des majuscules), et le pseudo d'un joueur déconnecté reste **réservé** pendant ses 2 minutes de retour possible : personne ne peut le prendre entre-temps.
+- **Créer un salon** : on choisit le nombre d'humains et de bots (au moins 1 humain, 2 à 10 joueurs au total), le niveau des bots, le seuil et la variante. Le créateur entre directement dans son salon.
+- **La liste se met à jour toute seule** : à chaque création, entrée dans un salon ou suppression, le serveur envoie la nouvelle liste à tous les joueurs du hall. Personne n'a besoin de cliquer sur « Actualiser ».
+- **Quitter un salon** est un départ **définitif** : un bot prend la place du joueur, sans réservation, et son jeton est détruit. Le joueur revient au hall avec son pseudo et peut rejoindre un autre salon.
+- **Un salon abandonné est supprimé** : quand plus aucun humain n'y est connecté et qu'aucune place n'est encore réservée. Si le dernier humain est parti en pleine partie, le salon attend la fin de sa réservation de 2 minutes, au cas où il revient.
+
+**Côté serveur, le travail est partagé entre deux classes.** `ServeurJeu` est le **hall** : il accepte les connexions, gère les pseudos et la liste des salons, et transmet chaque message au salon du client. `Salon` fait tourner **une** partie : c'est presque tout l'ancien `ServeurJeu`, déplacé sans être réécrit. La migration s'est faite en deux temps : d'abord un **déménagement sans changement de comportement** (un seul salon créé au démarrage, et tout devait marcher comme avant), puis l'ajout du hall. Si quelque chose avait cassé à la première étape, on savait que c'était le déménagement.
+
+**Deux verrous, et une règle pour éviter l'interblocage.** Le hall et chaque salon ont leurs méthodes `synchronized`, donc deux verrous différents. Si un thread prenait le verrou du salon puis celui du hall pendant qu'un autre faisait l'inverse, chacun attendrait l'autre pour toujours, et le serveur se figerait sans aucune erreur. La règle : **toujours le hall d'abord, puis le salon, jamais l'inverse**. C'est donc toujours le hall qui décide de supprimer un salon. Quand le minuteur d'un salon vérifie, au bout des 2 minutes, si le salon est abandonné, il n'appelle pas une méthode du salon : il appelle `ServeurJeu.verifierAbandon(salon)`, qui prend le verrou du hall puis interroge le salon.
+
+**Pas de thread oublié.** Chaque salon a son propre minuteur (un `ScheduledExecutorService`, donc un thread). Le retirer de la liste ne l'arrête pas : à la suppression, `fermer()` appelle `minuteur.shutdown()`. Sans ça, chaque salon créé puis supprimé laisserait un thread inutile derrière lui.
+
+**Une limite connue.** Entre `REJOINDRE` et le début de la partie, le joueur attend dans l'écran du hall, avec le message « Salon 2 : en attente des autres joueurs… ». Une vraie salle d'attente, avec la liste des joueurs déjà arrivés et un bouton pour quitter, est prévue pour le client web de la V5.
+
 ### Pendant la partie en ligne
 
 - **Le même confort qu'en local** : l'historique des poses et des ramassages, le glisser-déposer des cartes et les sons fonctionnent aussi dans le client en ligne.
@@ -138,18 +167,21 @@ Les clients n'ouvrent que des connexions **sortantes** : il n'y a rien à ouvrir
 | Un joueur ferme sa fenêtre en pleine partie | Même chose : un bot joue à sa place. Une nouvelle fenêtre ne connaît pas son jeton, elle ne peut donc pas reprendre sa place : le bot finit la partie. |
 | Un joueur reste connecté mais ne joue plus | Au bout du délai (30 s pour une carte, 15 s pour une série), le serveur joue à sa place et la partie continue. |
 | Un joueur part pendant que les autres attendent de rejouer | Il est remplacé par un bot, et la nouvelle partie démarre dès que tous les joueurs restants ont cliqué sur « Rejouer ». |
-| Le dernier joueur humain part en pleine partie | Le serveur garde la partie **2 minutes**, au cas où un joueur revient. Si personne n'est revenu, il **se remet à zéro** : il arrête son minuteur, oublie la partie et attend de nouveaux joueurs, sans être relancé. Sans ça, les bots continuaient à jouer seuls, un tour toutes les 30 secondes, et plus personne ne pouvait rejoindre. |
-| Le dernier joueur humain part sur l'écran de fin, ou avant le début de la partie | Il n'y a rien à reprendre : le serveur se remet à zéro tout de suite. |
+| Le dernier joueur humain est coupé en pleine partie | Le salon garde la partie **2 minutes**, au cas où le joueur revient. Si personne n'est revenu, le salon est **supprimé** : son minuteur s'arrête, et il disparaît de la liste du hall. Sans ça, les bots continuaient à jouer seuls, un tour toutes les 30 secondes, pour toujours. |
+| Le dernier joueur humain quitte le salon (`QUITTER`), ou part sur l'écran de fin ou avant le début de la partie | Il n'y a rien à reprendre : le salon est supprimé tout de suite. |
 | Le serveur s'arrête | Le client désactive les clics et essaie de se reconnecter toutes les 3 secondes. Au bout de 2 minutes, il affiche « Connexion perdue définitivement ». |
-| Quelqu'un se connecte au port 5555 sans rejoindre la partie (pas de `NOM` accepté, ni de `RETOUR`) | Il ne reçoit **rien** : le serveur ne diffuse les messages de la partie (séries, scores, chat…) qu'aux clients qui ont un joueur. Avant la 4.5, une connexion anonyme, ou un client refusé parce que la partie était complète, pouvait suivre toute la partie et lire le chat. |
-| Pseudo vide, trop long ou déjà pris (sans tenir compte des majuscules) | Le serveur refuse avec un message d'erreur. Le joueur peut réessayer sur la même connexion. |
+| Quelqu'un se connecte au port 5555 sans choisir de pseudo | Il ne reçoit **rien** : chaque salon ne diffuse ses messages (séries, scores, chat…) qu'à ses propres joueurs, et la liste des salons n'est envoyée qu'aux clients du hall qui ont un pseudo. Avant la 4.5, une connexion anonyme, ou un client refusé parce que la partie était complète, pouvait suivre toute la partie et lire le chat. |
+| Une commande du hall (`CREER`, `REJOINDRE`…) est envoyée depuis un salon | Le serveur répond « Tu es dans le salon 2 : envoie QUITTER pour revenir au hall ». |
+| Une erreur de programmation fait planter le traitement d'un message | L'erreur est journalisée en entier dans le terminal du serveur, le client reçoit « Problème au niveau du serveur », et la connexion **continue**. Avant, l'exception tuait le thread du client sans fermer son socket : le client restait connecté, mais plus personne ne lisait ses messages. À la déconnexion, le socket est maintenant toujours fermé. |
+| Pseudo vide, trop long ou déjà pris (sans tenir compte des majuscules, sur tout le serveur, y compris par un joueur dont la place est réservée) | Le serveur refuse avec un message d'erreur. Le joueur peut réessayer sur la même connexion. |
 | Serveur injoignable | L'écran de connexion l'indique, et on peut recliquer une fois le serveur lancé. |
 | Message invalide (carte absente de la main, mauvais numéro de série, commande inconnue, message de chat vide ou trop long…) | Le serveur répond `ERREUR` et ignore le message : **le serveur ne fait jamais confiance au client**. |
-| Option de lancement invalide | Le serveur ne démarre pas et affiche un message clair, avec la liste des niveaux possibles. |
+| Création d'un salon invalide (niveau inconnu, seuil hors limites, 0 humain, plus de 10 joueurs, syntaxe incomplète) | Le serveur répond `ERREUR` avec la règle ou la syntaxe attendue, et ne crée rien. |
+| Salon inconnu, ou salon complet | `ERREUR Salon inconnu` ou `ERREUR La partie est complète`. |
 
 ### La reconnexion
 
-Un joueur qui perd la connexion (Wi-Fi coupé, PC en veille…) peut **reprendre sa place** pendant **2 minutes** (`ServeurJeu.DELAI_RETOUR`). Pendant ce temps, un bot joue pour lui, et la partie ne l'attend pas.
+Un joueur qui perd la connexion (Wi-Fi coupé, PC en veille…) peut **reprendre sa place** pendant **2 minutes** (`Salon.DELAI_RETOUR`). Pendant ce temps, un bot joue pour lui, et la partie ne l'attend pas.
 
 **Le jeton.** Quand le serveur accepte un joueur, il lui envoie un **jeton secret** : un identifiant aléatoire (`UUID`), impossible à deviner. Pour revenir, le client envoie `RETOUR <jeton>` au lieu de `NOM`. Le pseudo ne suffit pas : n'importe qui pourrait taper « alice » et voler sa place. Le jeton n'est jamais affiché dans les logs du serveur ni envoyé aux autres joueurs.
 
@@ -157,14 +189,16 @@ Un joueur qui perd la connexion (Wi-Fi coupé, PC en veille…) peut **reprendre
 
 | Situation | Réponse |
 | --- | --- |
-| le client a déjà un joueur | `ERREUR Tu es déjà dans la partie` |
+| le client a déjà choisi un pseudo : `RETOUR` ne sert qu'à une **nouvelle** connexion | `ERREUR RETOUR sert seulement juste après une reconnexion` |
 | le jeton est inconnu (faux, ou déjà utilisé) | `ERREUR Jeton invalide` |
 | le joueur de ce jeton est toujours connecté | `ERREUR Ce joueur est déjà connecté` (on ne peut pas voler la place de quelqu'un qui joue) |
 | les 2 minutes sont passées | `ERREUR Trop tard : ta place a été donnée au bot` |
 
-Sinon, le joueur redevient humain (son nom perd le « (bot) »), et il reçoit **un nouveau jeton** : l'ancien est détruit dès qu'il a servi, pour qu'un jeton intercepté ne serve qu'une fois.
+Sinon, le joueur redevient humain (son nom perd le « (bot) »), il retrouve son pseudo, et il reçoit **un nouveau jeton** : l'ancien est détruit dès qu'il a servi, pour qu'un jeton intercepté ne serve qu'une fois.
 
-**Reprendre la partie là où elle en est.** Le serveur envoie au joueur qui revient tout ce qu'il faut pour reconstruire son écran : `BIENVENUE`, le nouveau `JETON`, les joueurs, les séries, les scores et sa main. Puis il regarde **l'état de la partie**, et non les derniers messages envoyés :
+**Avec les salons**, un client qui revient n'est encore dans aucun salon : son `RETOUR` arrive donc dans le hall. Le hall ne garde pas de liste des jetons : il demande à chaque salon « ce jeton est-il à toi ? », et transmet le retour au bon salon. Chaque jeton ne vit qu'à un seul endroit, ce qui évite d'avoir deux listes à garder synchronisées. Quand un salon est supprimé, ses jetons disparaissent avec lui, et un `RETOUR` répond naturellement « Jeton invalide ».
+
+**Reprendre la partie là où elle en est.** Le serveur envoie au joueur qui revient tout ce qu'il faut pour reconstruire son écran : `SALON`, `BIENVENUE`, le nouveau `JETON`, les joueurs, les séries, les scores et sa main. Puis il regarde **l'état de la partie**, et non les derniers messages envoyés :
 
 - la partie est finie : le classement ;
 - un choix de série est en cours : `CHOISIS_SERIE` si c'est à lui de choisir, sinon `ATTENTE_SERIE` avec la position de celui qui choisit ;
@@ -184,7 +218,11 @@ Les messages sont des lignes de texte, **toujours encodées en UTF-8** : le serv
 
 | Message | Exemple | Rôle |
 | --- | --- | --- |
-| `NOM <pseudo>` | `NOM Fred` | rejoindre la partie |
+| `NOM <pseudo>` | `NOM Fred` | choisir son pseudo et entrer dans le hall |
+| `SALONS` | | demander la liste des salons (elle est aussi envoyée automatiquement) |
+| `CREER <humains> <bots> [niveau] [seuil] [variante]` | `CREER 2 1 expert 66` | créer un salon et y entrer |
+| `REJOINDRE <numéro>` | `REJOINDRE 3` | entrer dans un salon |
+| `QUITTER` | | quitter son salon et revenir au hall |
 | `RETOUR <jeton>` | `RETOUR 3f2a…` | reprendre sa place après une déconnexion |
 | `CARTE <valeur>` | `CARTE 42` | jouer une carte de sa main |
 | `SERIE <numéro>` | `SERIE 2` | choisir la série à ramasser (de 0 à 3) |
@@ -195,7 +233,10 @@ Les messages sont des lignes de texte, **toujours encodées en UTF-8** : le serv
 
 | Message | Exemple | Rôle |
 | --- | --- | --- |
-| `BIENVENUE <position>` | `BIENVENUE 1` | le pseudo (ou le retour) est accepté, voici ta position |
+| `HALL` | | tu es dans le hall (après `NOM` ou `QUITTER`) : il est toujours suivi de la liste des salons |
+| `SALONS <id>,<places>/<humains>,<bots>,<niveau>,<seuil>,<variante>;…` | `SALONS 1,1/2,0,MOYEN,66,non;3,2/2,1,EXPERT,80,oui` | la liste des salons (`SALONS` seul s'il n'y en a aucun). Les places comptent les joueurs déjà dans la partie, sans les bots ajoutés au démarrage |
+| `SALON <numéro>` | `SALON 3` | tu entres dans ce salon (après `CREER`, `REJOINDRE` ou `RETOUR`) |
+| `BIENVENUE <position>` | `BIENVENUE 1` | ta place dans la partie est acceptée, voici ta position |
 | `JETON <jeton>` | `JETON 3f2a…` | ton jeton secret, à garder pour revenir après une déconnexion (un nouveau est envoyé à chaque retour et à chaque nouvelle partie) |
 | `JOUEURS <nom>;<nom>;…` | `JOUEURS Fred;Alice;Bot 1` | les noms des joueurs, dans l'ordre des positions |
 | `MAIN <v> <v> …` | `MAIN 3 15 27 42` | ta main (renvoyée après chaque carte jouée) |
@@ -215,7 +256,9 @@ Les messages sont des lignes de texte, **toujours encodées en UTF-8** : le serv
 
 **Déroulement d'un tour.** Quand tous les humains ont joué leur carte, le serveur pose les cartes une par une. Après **chaque** étape, il envoie `POSE`, éventuellement `RAMASSE`, puis `SERIES` et `SCORES`. Le client range les messages dans une **file d'attente** et fait une courte pause à la fin de chaque étape : c'est ce qui lui permet de rejouer les animations du tour carte par carte, comme en local.
 
-Les options de partie n'ont demandé **aucun nouveau message** : c'est le serveur qui crée la partie et applique les règles, les clients se contentent d'afficher ce qu'il leur envoie.
+Les options de partie voyagent seulement dans `CREER` : c'est toujours le serveur qui crée la partie et applique les règles, les clients se contentent d'afficher ce qu'il leur envoie.
+
+**Un message pour chaque situation.** `ERREUR` est réservé aux commandes refusées. Une commande qui réussit reçoit la réponse qui décrit le **nouvel état** du client : `HALL`, `SALON 2`, `BIENVENUE 0`… Après `NOM` comme après `QUITTER`, le client reçoit le même `HALL` : pour lui, c'est la même situation, et il réagit de la même façon.
 
 **Le délai est décidé par le serveur.** Le compte à rebours du client n'est qu'un affichage : c'est le minuteur du serveur qui fait foi. Le message `DELAI` passe par la file d'attente des animations, et peut donc être traité plusieurs secondes après son arrivée. Pour que le compte à rebours reste juste, le client calcule **l'heure de fin du délai dès la réception du message**, avec sa propre horloge, avant de le mettre dans la file. Le chrono affiche ensuite le temps qui reste jusqu'à cette heure, recalculé à chaque mise à jour : il démarre donc sous 30 secondes si les animations ont pris du temps. Le serveur envoie une **durée** et pas une heure, car les horloges de deux machines ne sont jamais parfaitement synchronisées : seul le temps de transport sur le réseau, de quelques millisecondes, sépare les deux minuteurs.
 
@@ -319,18 +362,21 @@ sixQuiPrend/
     │   │   │   └── SimulateurTour.java     calcule le coût d'une carte sur un tour simulé
     │   │   ├── vue/                    les composants JavaFX
     │   │   │   ├── CarteVue, PlateauVue, MainVue, ScoresVue, FinPartieVue
+│   │   │   ├── HallVue.java            l'écran du hall : la liste des salons, Créer et Rejoindre
     │   │   │   ├── HistoriqueVue.java      le panneau de l'historique
     │   │   │   ├── StatsVue.java           les statistiques de l'écran d'accueil
     │   │   │   └── Sons.java               les sons de pose et de ramassage
     │   │   ├── reseau/                 le serveur et le protocole
-    │   │   │   ├── ServeurJeu.java         le serveur de jeu (un thread par client)
+    │   │   │   ├── ServeurJeu.java         le hall : les connexions (un thread par client), les pseudos et la liste des salons
+│   │   │   ├── Salon.java              une partie en ligne : ses joueurs, son minuteur, ses jetons et ses réservations
+│   │   │   ├── InfoSalon.java          un salon de la liste, vu par le client (record)
     │   │   │   ├── ClientJeu.java          côté serveur : la connexion avec un joueur
     │   │   │   ├── Protocole.java          encodage et décodage des messages
     │   │   │   ├── FiltreChat.java         la longueur maximale et le masquage des mots interdits
     │   │   │   ├── ClientTexte, ClientAuto clients de test
     │   │   │   └── ServeurEcho, ServeurChat…   exercices d'apprentissage des sockets
     │   │   └── client/                 le client graphique en ligne
-    │   │       ├── ApplicationReseauFX.java    écran de connexion + écran de jeu en ligne
+    │   │       ├── ApplicationReseauFX.java    écran de connexion, hall et écran de jeu en ligne
     │   │       ├── Connexion.java              le socket, avec un thread de lecture
     │   │       ├── EtatClient.java             la partie vue par le client, reconstruite à partir des messages
     │   │       └── ConsoleReseauFX.java        console de débogage du protocole
@@ -363,7 +409,7 @@ Les vues affichent donc l'une ou l'autre sans changer une ligne de leur code.
 
 **Le minuteur du serveur et les annulations.** Le délai de jeu utilise un `ScheduledExecutorService`, qui exécute une action au bout de N secondes dans un autre thread. Le danger : le joueur peut jouer pile au moment où le délai expire, et le serveur jouerait alors une deuxième fois à sa place. Pour l'éviter, chaque attente reçoit un **numéro**, augmenté à chaque fois qu'une attente se termine. Quand le minuteur se déclenche, il vérifie que son numéro est toujours le numéro en cours, sinon il ne fait rien. Avec `synchronized`, le minuteur et les messages des joueurs ne peuvent pas modifier la partie en même temps.
 
-**Pas de nombres magiques.** Les valeurs des règles ont un nom et ne sont écrites qu'une fois : `OptionsPartie.SEUIL_DEFAUT` (66), `Pioche.NB_CARTES_MAX` (104), `Historique.TAILLE_MAX` (50), `FiltreChat.LONGUEUR_MAX` (100), `ServeurJeu.DELAI_CARTE` (30 s), `ServeurJeu.DELAI_SERIE` (15 s) et `ServeurJeu.DELAI_RETOUR` (120 s). La pioche connaît son propre nombre de cartes (`getNombreCartes()`), ce qui a permis d'ajouter la variante tactique sans toucher au reste des règles.
+**Pas de nombres magiques.** Les valeurs des règles ont un nom et ne sont écrites qu'une fois : `OptionsPartie.SEUIL_DEFAUT` (66), `OptionsPartie.SEUIL_MIN` (10) et `SEUIL_MAX` (200), `Pioche.NB_CARTES_MAX` (104), `Historique.TAILLE_MAX` (50), `FiltreChat.LONGUEUR_MAX` (100), `Salon.DELAI_CARTE` (30 s), `Salon.DELAI_SERIE` (15 s) et `Salon.DELAI_RETOUR` (120 s). La pioche connaît son propre nombre de cartes (`getNombreCartes()`), ce qui a permis d'ajouter la variante tactique sans toucher au reste des règles.
 
 ## Tests
 
@@ -379,14 +425,14 @@ Maven compile le code et les tests, puis le plugin Surefire trouve tout seul les
 | --- | --- | --- |
 | `TestJeu` | 65 | les règles, les bots (dont l'EXPERT et ses adversaires simulés), le tour étape par étape, la mémoire des cartes vues, les options de partie, la variante tactique, le remplacement d'un joueur par un bot et son retour (le nom retrouve sa forme d'origine) |
 | `TestSimulateurTour` | 5 | le coût d'une carte sur un tour simulé, et la vérification que la simulation ne modifie pas la vraie partie |
-| `TestProtocole` | 10 | l'encodage et le décodage de chaque message, avec des tests d'aller-retour |
-| `TestEtatClient` | 7 | la reconstruction de la partie côté client à partir des messages reçus, dont la remise à zéro pour rejouer, la fin du choix de série quand le serveur ramasse à la place du joueur et la mémorisation du jeton |
+| `TestProtocole` | 13 | l'encodage et le décodage de chaque message, avec des tests d'aller-retour, et le décodage de la liste des salons (vide, un salon, plusieurs) |
+| `TestEtatClient` | 10 | la reconstruction de la partie côté client à partir des messages reçus, dont la remise à zéro pour rejouer, la fin du choix de série quand le serveur ramasse à la place du joueur la mémorisation du jeton, la liste et le numéro du salon, et la remise à zéro en revenant au hall |
 | `TestHistorique` | 6 | l'ajout des lignes, la limite des 50 lignes, la remise à zéro et les messages du chat |
 | `TestResultatPartie` | 5 | le passage d'une partie à sa ligne de texte et inversement, les anciennes lignes à 5 champs et le refus des lignes invalides |
 | `TestStatistiques` | 7 | les calculs par niveau, les cas sans aucune partie, la lecture d'un fichier absent ou abîmé et le filtre par règles |
 | `TestFiltreChat` | 5 | le masquage des mots interdits, sans tenir compte des majuscules, et seulement pour des mots entiers |
 | `TestCarte`, `TestSerie`, `TestMain`, `TestPile`, `TestPioche`, `TestJoueur` | 34 | les classes de base du modèle (V1) |
-| **Total** | **144** | |
+| **Total** | **150** | |
 
 Les fichiers créés par les tests (pour `Statistiques`) sont des fichiers temporaires : les tests ne touchent jamais au vrai `stats.txt`.
 
@@ -438,5 +484,6 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - **4.3** : l'**intégration continue** avec GitHub Actions lance les 141 tests à chaque push, sur une machine Linux ;
   - **4.4** : un **serveur plus fiable** : il se remet à zéro quand le dernier humain part, ses échanges sont explicitement en UTF-8, et le compte à rebours du client est calculé à partir de l'heure de fin du délai ;
   - **4.5** : la **reconnexion** : un jeton secret, à usage unique, permet à un joueur déconnecté de reprendre sa place pendant 2 minutes. Le client JavaFX se reconnecte tout seul, et le joueur retrouve la partie là où elle en est, avec le temps qui reste. Les messages de la partie ne sont plus envoyés aux connexions qui n'ont pas de joueur ;
-  - la suite, prévue : des salons, puis l'hébergement du serveur (Docker, accès à distance, chiffrement TLS, limitation du nombre de messages) ;
+  - **4.6** : les **salons** : un hall où l'on choisit son pseudo, puis la création et le choix d'un salon, avec une liste mise à jour en direct. Un seul serveur fait tourner plusieurs parties en même temps, et un salon abandonné est supprimé. Le client JavaFX a son écran du hall et un bouton pour quitter un salon ;
+  - la suite, prévue : l'hébergement du serveur (Docker, accès à distance avec Tailscale, chiffrement TLS, limitation du nombre de messages) ;
 - **v5** (prévue) : un client web en Vue.js, relié au même serveur par des WebSockets.
