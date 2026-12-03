@@ -37,7 +37,6 @@ call mvn -q javafx:run
 goto fin
 
 :serveur
-rem exemple : .\lancer.bat serveur 2 3 EXPERT 70 variante   (2 humains, 3 bots, niveau EXPERT, seuil 70, variante : true)
 call mvn -q compile exec:java@serveur
 goto fin
 
@@ -66,7 +65,7 @@ echo   tests              tests unitaires (TestJeu, TestProtocole, TestEtatClien
 echo   console            le jeu en console
 echo   bench              le benchmark des bots
 echo   fx                 le jeu graphique en local
-echo   serveur H B  [NIVEAU]  [SEUIL] [variante]     
+echo   serveur    
 echo                        le serveur de jeu (H humains, B bots)
 echo   texte [adresse]    un client a la main
 echo   auto PSEUDO        un client automatique
