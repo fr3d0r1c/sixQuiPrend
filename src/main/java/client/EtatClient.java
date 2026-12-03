@@ -4,7 +4,12 @@ import modele.Carte;
 import modele.Main;
 import modele.Serie;
 import modele.InfosPartie;
+import reseau.InfoSalon;
 import reseau.Protocole;
+import reseau.Salon;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class EtatClient implements InfosPartie {
     private int maPosition = -1;
@@ -25,6 +30,9 @@ public class EtatClient implements InfosPartie {
     private boolean nouveauTour = true;
 
     private String jeton;
+
+    private List<InfoSalon> salons = new ArrayList<>();
+    private int numeroSalon = -1;
 
     public EtatClient() {
         for (int i = 0; i < 4; i++) {
@@ -79,12 +87,18 @@ public class EtatClient implements InfosPartie {
             valeursPosees[nbPosees] = valeurs[1];
             nbPosees++;
         } else if (commande.equals("NOUVELLE_PARTIE")) {
-            classement = null;
-            monTour = false;
-            doisChoisirSerie = false;
-            quiChoisit = -1;
-            nbPosees = 0;
-            nouveauTour = true;
+            reinitialiserPartie();
+        } else if (commande.equals("HALL")) {
+            reinitialiserPartie();
+            maPosition = -1;
+            noms = new String[0];
+            main = new Main();
+            for (int i = 0; i < 4; i++) {
+                series[i].vider();
+            }
+            scores = new int[0][];
+            jeton = null;
+            numeroSalon = -1;
         } else if (commande.equals("RAMASSE")) {
             int[] valeurs = Protocole.decoderValeurs(donnees);
             if (valeurs[0] == maPosition) {
@@ -92,6 +106,10 @@ public class EtatClient implements InfosPartie {
             }
         } else if (commande.equals("JETON")) {
             jeton = donnees;
+        } else if (commande.equals("SALONS")) {
+            salons = Protocole.decoderSalons(donnees);
+        } else if (commande.equals("SALON")) {
+            numeroSalon = Integer.parseInt(donnees);
         }
     }
 
@@ -131,5 +149,15 @@ public class EtatClient implements InfosPartie {
     public int getScore(int position) { return scores[position][0]; }
     public int getTetesPile(int position) { return scores[position][1]; }
     public boolean estMoi(int position) { return position == this.maPosition; }
+    public List<InfoSalon> getSalons() { return salons; }
+    public int getNumeroSalon() { return this.numeroSalon; }
 
+    private void reinitialiserPartie() {
+        classement = null;
+        monTour = false;
+        doisChoisirSerie = false;
+        quiChoisit = -1;
+        nbPosees = 0;
+        nouveauTour = true;
+    }
 }

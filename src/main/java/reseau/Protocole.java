@@ -4,6 +4,10 @@ import modele.Jeu;
 import modele.Main;
 import modele.Serie;
 import modele.Joueur;
+import modele.TypeBot;
+import java.util.ArrayList;
+import java.util.List;
+
 
 public class Protocole {
     public static String commande(String ligne) {
@@ -138,5 +142,28 @@ public class Protocole {
             positions[i] = Integer.parseInt(morceaux[i]);
         }
         return positions;
+    }
+
+    public static List<InfoSalon> decoderSalons(String donnees) {
+        List<InfoSalon> liste = new ArrayList<>();
+        if (donnees.isEmpty()) {
+            return liste;
+        }
+
+        // Chaque salon est séparé par ';' et ses champs par ','.
+        for (String morceau : donnees.split(";")) {
+            String[] champs = morceau.split(",");
+            String[] places = champs[1].split("/");
+            liste.add(new InfoSalon(
+                    Integer.parseInt(champs[0]),
+                    Integer.parseInt(places[0]),
+                    Integer.parseInt(places[1]),
+                    Integer.parseInt(champs[2]),
+                    TypeBot.valueOf(champs[3]),
+                    Integer.parseInt(champs[4]),
+                    champs[5].equals("oui")
+                ));
+            }
+        return liste;
     }
 }

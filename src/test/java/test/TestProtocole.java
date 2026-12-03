@@ -10,6 +10,10 @@ import modele.Main;
 import modele.TypeBot;
 import reseau.Protocole;
 
+import java.util.List;
+import modele.TypeBot;
+import reseau.InfoSalon;
+
 class TestProtocole {
 
     private Jeu creerJeuAvecSeries() {
@@ -175,6 +179,32 @@ class TestProtocole {
 
         assertEquals(3, classement.length, "On retrouve tout nos joueurs dans le classement");
         assertEquals(1, classement[0], "Le premier est le joueur à la position 1");
+    }
 
+    @Test 
+    void testDecoderSalonsVide() {
+        List<InfoSalon> liste = Protocole.decoderSalons("");
+
+        assertTrue(liste.isEmpty(), "aucun salon donne une liste vide");
+    }
+
+    @Test
+    void testDecoderUnSalon() {
+        List<InfoSalon> liste = Protocole.decoderSalons("1,1/2,0,MOYEN,66,non");
+
+        assertEquals(1, liste.size());
+        assertEquals(new InfoSalon(1, 1, 2, 0, TypeBot.MOYEN, 66, false), liste.get(0));
+    }
+
+    @Test
+    void testDecoderDeuxSalons() {
+        List<InfoSalon> liste = Protocole.decoderSalons("1,1/2,0,MOYEN,66,non;3,2/2,1,EXPERT,80,oui");
+
+        assertEquals(2, liste.size());
+
+        InfoSalon second = liste.get(1);
+        assertEquals(3, second.id());
+        assertEquals(TypeBot.EXPERT, second.niveau());
+        assertTrue(second.variante());
     }
 }

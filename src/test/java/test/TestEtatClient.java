@@ -107,4 +107,38 @@ class TestEtatClient {
 
         assertEquals("3f2b9c1e-8a4d-4f6b", etat.getJeton(), "le jeton reçu est mémorisé tel quel");
     }
+
+    @Test
+    void testSalons() {
+        EtatClient etat = new EtatClient();
+        etat.traiter("SALONS 1,1/2,0,MOYEN,66,non;3,2/2,1,EXPERT,80,oui");
+        assertEquals(2, etat.getSalons().size());
+        etat.traiter("SALONS");                  // le serveur envoie SALONS tout seul quand il n'y a plus de salon
+        assertTrue(etat.getSalons().isEmpty());
+    }
+
+    @Test
+    void testSalon() {
+        EtatClient etat = new EtatClient();
+        etat.traiter("SALON 3");
+        assertEquals(3, etat.getNumeroSalon());
+    }
+
+    @Test
+    void testHallRemetAZero() {
+        EtatClient etat = new EtatClient();
+        // on simule une partie en cours
+        etat.traiter("SALON 2");
+        etat.traiter("BIENVENUE 1");
+        etat.traiter("JETON abc");
+        etat.traiter("MAIN 5 12 33");
+        etat.traiter("A_TOI_DE_JOUER");
+
+        etat.traiter("HALL");
+
+        assertNull(etat.getJeton());                         // plus de jeton
+        assertEquals(-1, etat.getNumeroSalon());
+        assertFalse(etat.estMonTour());                        // ce n'est plus son tour
+        assertEquals(0, etat.getMaMain().nombreDeCartes());
+    }
 }
