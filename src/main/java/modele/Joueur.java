@@ -8,7 +8,7 @@ public class Joueur {
     private boolean avatar;
     private TypeBot typeBot;
     private StrategieBot strategie;
-    private static final String SUFFIXE_BOT = " (bot)";
+    public static final String SUFFIXE_BOT = " (bot)";
 
     public Joueur(String nom, boolean estUnAvatar, TypeBot typeBot) {
         this.nom = nom;

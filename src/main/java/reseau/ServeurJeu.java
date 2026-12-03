@@ -10,7 +10,7 @@ import modele.TypeBot;
 public class ServeurJeu {
     private static final int PORT = 5555;
     private final List<ClientJeu> clients = new ArrayList<>();
-    private final Map<Integer, Salon> salons = new HashMap<>();                                   // un seul pour l'instant
+    private final Map<Integer, Salon> salons = new HashMap<>();          
     private int prochainId = 1;
 
     public static void main(String[] args) throws IOException {
@@ -35,30 +35,74 @@ public class ServeurJeu {
 
     public synchronized void retirer(ClientJeu client) {
         clients.remove(client);
-        if (client.getSalon() != null) {
-            client.getSalon().retirer(client);
+        Salon salon = client.getSalon();
+        if (salon != null) {
+            salon.retirer(client, true);
+            supprimerSiAbandonne(salon);
         }
     }
 
     public synchronized void recevoir(ClientJeu client, String ligne) {
+        String commande = Protocole.commande(ligne);
+        String donnees = Protocole.donnees(ligne);
+        
         if (client.getSalon() != null) {
-            client.getSalon().recevoir(client, ligne);             
+            if (commande.equals("QUITTER")) {
+                traiterQuitter(client);
+            } else if (estCommandeDuHall(commande)) {
+                client.envoyer("ERREUR Tu es dans le salon " + client.getSalon().getId() + " : envoie QUITTER pour revenir au hall");
+            } else {
+                client.getSalon().recevoir(client, ligne);
+            }             
             return;
         }
 
-        String commande = Protocole.commande(ligne);
-        String donnees = Protocole.donnees(ligne);
         if (commande.equals("NOM")) {
             traiterNom(client, donnees);
-        } else if (commande.equals("REJOINDRE")) {
-            traiterRejoindre(client, donnees);
-        } else if (commande.equals("CREER")) {
-            traiterCreer(client, donnees);
         } else if (commande.equals("SALONS")) {
             traiterSalons(client);
+        } else if (commande.equals("CREER")) {
+            traiterCreer(client, donnees);
+        } else if (commande.equals("REJOINDRE")) {
+            traiterRejoindre(client, donnees);
+        } else if (commande.equals("RETOUR")){
+            traiterRetour(client, donnees);
         } else {
             client.envoyer("ERREUR Tu n'es dans aucun salon : choisis un pseudo avec NOM puis REJOINDRE");                // un message qui aide : que doit-il faire d'abord ?
         }
+    }
+
+    private boolean estCommandeDuHall(String commande) {
+        return commande.equals("NOM") || commande.equals("SALONS") || commande.equals("CREER") || commande.equals("REJOINDRE") || commande.equals("RETOUR"); 
+    }
+
+    private void supprimerSiAbandonne(Salon salon) {
+        if (salons.get(salon.getId()) != salon) {
+            return;
+        }
+        if (salon.estAbandonne()) {
+            salons.remove(salon.getId(), salon);
+            salon.fermer();
+        }
+    }
+
+    public synchronized void verifierAbandon(Salon salon) {
+        supprimerSiAbandonne(salon);
+    }
+
+    private void traiterRetour(ClientJeu client, String jeton) {
+        if (client.getPseudo() != null) {
+            client.envoyer("ERREUR RETOUR sert seulement juste après une reconnexion");
+            return;
+        }
+        jeton = jeton.trim();
+        for (Salon s : salons.values()) {
+            if (s.possedeJeton(jeton)) {
+                s.traiterRetour(client, jeton);
+                return;
+            }
+        }
+        client.envoyer("ERREUR Jeton invalide");
     }
 
     private void traiterNom(ClientJeu client, String pseudo) {
@@ -77,6 +121,12 @@ public class ServeurJeu {
                 return;
             }
         }
+        for (Salon s : salons.values()) {
+            if (s.aReserve(pseudo)) {
+                client.envoyer("ERREUR Nom déjà pris");
+                return;
+            }
+        }
         client.setPseudo(pseudo);
         client.envoyer("HALL");
     }
@@ -91,7 +141,7 @@ public class ServeurJeu {
         try {
             id = Integer.parseInt(donnees);
         } catch (NumberFormatException e) {
-            client.envoyer("ERREUR Syntaxe : REJOINDRE <nuémro du salon>");
+            client.envoyer("ERREUR Syntaxe : REJOINDRE <numéro du salon>");
             return;
         }
         Salon salon = salons.get(id);
@@ -138,10 +188,10 @@ public class ServeurJeu {
                 variante = morceaux[4].equalsIgnoreCase("variante");
             }
             OptionsPartie options = new OptionsPartie(seuil, variante);
-            Salon salon = new Salon(prochainId, nbHumains, nbBots, niveau, options);
+            Salon salon = new Salon(this, prochainId, nbHumains, nbBots, niveau, options);
             salons.put(prochainId, salon);
             prochainId++;
-            System.out.println("Salon " + salon.getId() + " crée (" + salon.decrire() + ")");
+            System.out.println("Salon " + salon.getId() + " (" + salon.decrire() + ")");
             salon.entrer(client);
         } catch (IllegalArgumentException e) {
             client.envoyer("ERREUR Option invalide (niveaux possibles : " + Arrays.toString(TypeBot.values()) + ")");
@@ -156,5 +206,18 @@ public class ServeurJeu {
             premier = false;
         }
         client.envoyer(texte);
+    }
+
+    private void traiterQuitter(ClientJeu client) {
+        Salon salon = client.getSalon();
+
+        salon.retirer(client, false);
+
+        client.setJoueur(null);
+        client.setSalon(null);
+
+        client.envoyer("HALL");
+
+        supprimerSiAbandonne(salon);
     }
 }

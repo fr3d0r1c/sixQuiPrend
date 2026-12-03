@@ -29,8 +29,10 @@ public class Salon {
     private final Map<Joueur, Long> reservations = new HashMap<>();
     private final int id;
     private long finDuDelai;
+    private final ServeurJeu serveur;
 
-    public Salon(int id, int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options) {
+    public Salon(ServeurJeu serveur, int id, int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options) {
+        this.serveur = serveur;
         this.id = id;
         this.nbHumains = nbHumains;
         this.nbBots = nbBots;
@@ -43,7 +45,7 @@ public class Salon {
         return this.id;
     }
 
-    public synchronized void retirer(ClientJeu client) { 
+    public synchronized void retirer(ClientJeu client, boolean reserver) {
         clients.remove(client);
         Joueur joueur = client.getJoueur();
         if (joueur == null) {
@@ -53,18 +55,20 @@ public class Salon {
         boolean partieCommencee = jeu.getNombreJoueurs() == nbHumains + nbBots;
 
         if (!resteDesHumains() && ( jeu.estFinie() || !partieCommencee )) {
-            reinitialiser();
             return;
         }
 
-        System.out.println(joueur.getNom() + " est parti : un bot prend sa place");
+        System.out.println(joueur.getNom() + " est parti : un bot prend sa place au salon " + id);
         joueur.devenirBot(niveauBots);
-        reservations.put(joueur, System.currentTimeMillis() + DELAI_RETOUR * 1000L);
-        diffuser(Protocole.encoderJoueurs(jeu));
-
-        if (!resteDesHumains()) {
-            minuteur.schedule(() -> verifierAbandon(), DELAI_RETOUR ,TimeUnit.SECONDS);
+        if (reserver) {
+            reservations.put(joueur, System.currentTimeMillis() + DELAI_RETOUR * 1000L);
+            if (!resteDesHumains()) {
+                minuteur.schedule(() -> serveur.verifierAbandon(this), DELAI_RETOUR ,TimeUnit.SECONDS);
+            }
+        } else {
+            jetons.values().remove(joueur);
         }
+        diffuser(Protocole.encoderJoueurs(jeu));
 
         if (jeu.estFinie()) {
             prets.remove(client);
@@ -94,8 +98,6 @@ public class Salon {
             traiterRejouer(client);
         } else if (commande.equals("CHAT")) {
             traiterChat(client, donnees);
-        } else if (commande.equals("RETOUR")){
-            traiterRetour(client, donnees);
         } else {
             client.envoyer("ERREUR Commande inconnue : " + commande);
         }
@@ -437,22 +439,13 @@ public class Salon {
         return false;
     }
 
-    private void reinitialiser() {
-        arreterDelai();
-        jeu = new Jeu(options);
-        prets.clear();
-        jetons.clear();
-        reservations.clear();
-        System.out.println("Salon n°" + id);
-    }
-
     private void donnerJeton(ClientJeu client, Joueur joueur) {
         String jeton = UUID.randomUUID().toString();
         jetons.put(jeton, joueur);
         client.envoyer("JETON " + jeton);
     }
 
-    private void traiterRetour(ClientJeu client, String jeton) {
+    public synchronized void traiterRetour(ClientJeu client, String jeton) {
         if (client.getJoueur() != null) {
             client.envoyer("ERREUR Tu es déjà dans la partie");
             return;
@@ -467,18 +460,23 @@ public class Salon {
             client.envoyer("ERREUR Ce joueur est déjà connecté");
             return;
         }
-        if (System.currentTimeMillis() > limite) {
+        if (!reservationValable(limite)) {
             client.envoyer("ERREUR Trop tard : ta place a été donnée au bot");
             return;
         }
 
         reservations.remove(joueur);
-        jetons.remove(jeton); 
+        jetons.remove(jeton);
+        
         joueur.redevenirHumain();
+        clients.add(client);
         client.setJoueur(joueur);
+        client.setSalon(this);
+        client.setPseudo(joueur.getNom());
+        client.envoyer("SALON " + id);
         client.envoyer("BIENVENUE " + jeu.positionDe(joueur));
         donnerJeton(client, joueur);                 // un NOUVEAU jeton
-        System.out.println(joueur.getNom() + " est revenu");
+        System.out.println(joueur.getNom() + " est revenu au salon " + id);
         diffuser(Protocole.encoderJoueurs(jeu)); 
 
         client.envoyer(Protocole.encoderSeries(jeu));
@@ -499,18 +497,6 @@ public class Salon {
         }
     }
 
-    private synchronized void verifierAbandon() {
-        if (resteDesHumains()) {
-            return;
-        }
-        for (long limite : reservations.values()) {
-            if (System.currentTimeMillis() < limite) {
-                return;
-            }
-        }
-        reinitialiser();
-    }
-
     private int secondesRestantes() {
         long millisRestantes = finDuDelai - System.currentTimeMillis();
         return (int) Math.ceil(millisRestantes / 1000.0);
@@ -522,5 +508,42 @@ public class Salon {
 
     public synchronized String resumer() {
         return id + "," + Math.min(jeu.getNombreJoueurs(), nbHumains) + "/" + nbHumains + "," + nbBots + "," + niveauBots + "," + options.getSeuil() + "," + (options.estVarianteTactique() ? "oui" : "non");
+    }
+
+    public synchronized boolean estAbandonne() {
+        if (resteDesHumains()) {
+            return false;
+        }
+        for (long limite : reservations.values()) {
+            if (reservationValable(limite)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public synchronized void fermer() {
+        arreterDelai();
+        minuteur.shutdown();
+        System.out.println("Salon " + id + " fermé");
+    }
+
+    public synchronized boolean possedeJeton(String jeton) {
+        return jetons.containsKey(jeton);
+    }
+
+    public synchronized boolean aReserve(String pseudo) {
+        for (Map.Entry<Joueur, Long> entree : reservations.entrySet()) {
+            Joueur joueur = entree.getKey();
+            long limite = entree.getValue();
+            if (reservationValable(limite) && joueur.getNom().equalsIgnoreCase(pseudo + Joueur.SUFFIXE_BOT)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private boolean reservationValable(long limite) {
+        return System.currentTimeMillis() < limite;
     }
 }
