@@ -70,6 +70,9 @@ public class ApplicationReseauFX extends Application {
     private long finReconnexion;       // au-delà, la réservation du serveur a expiré
     private static final int INTERVALLE_RECONNEXION = 3;
 
+    private HallVue hall;
+    private String pseudo;
+
     @Override
     public void start(Stage fenetre) {
         this.fenetre = fenetre;
@@ -95,23 +98,24 @@ public class ApplicationReseauFX extends Application {
         statut = new Label("");
         statut.getStyleClass().add("texte-table");
 
-        Button boutonRejoindre = new Button("Rejoindre");
-        boutonRejoindre.setOnAction(e -> seConnecter(champAdresse.getText(), champPseudo.getText()));
+        Button boutonConnecter = new Button("Se connecter");
+        boutonConnecter.setOnAction(e -> seConnecter(champAdresse.getText(), champPseudo.getText()));
 
-        VBox racine = new VBox(15, titre, champAdresse, champPseudo, boutonRejoindre, statut);
+        VBox racine = new VBox(15, titre, champAdresse, champPseudo, boutonConnecter, statut);
         racine.setAlignment(Pos.CENTER);
         racine.getStyleClass().add("table");
         return creerScene(racine);
     }
 
     private void seConnecter(String adresse, String pseudo) {
+        this.pseudo = pseudo;
         this.adresse = adresse;
         try {
             if (connexion == null) {
                 connexion = new Connexion(adresse, 5555, message -> recevoir(message));
             }
             connexion.envoyer("NOM " + pseudo);
-            statut.setText("Connecté ! En attente des autres joueurs...");
+            statut.setText("Connexion...");
         } catch (IOException ex) {
             statut.setText("Impossible de joindre le serveur " + adresse);
         }
@@ -125,7 +129,11 @@ public class ApplicationReseauFX extends Application {
 
         // une erreur AVANT la partie (pseudo invalide, partie complète) : on l'affiche sur l'écran 1
         if (plateau == null && commande.equals("ERREUR")) {
-            statut.setText(etat.getDerniereErreur());
+            if (hall != null) {
+                hall.afficherMessage(etat.getDerniereErreur());
+            } else {
+                statut.setText(etat.getDerniereErreur());
+            }
             return;
         }
 
@@ -151,8 +159,10 @@ public class ApplicationReseauFX extends Application {
             deconnecte = true;
             etat.aChoisiUneSerie();
             if (plateau == null) {
-                statut.setText("Connexion perdue avec le serveur");
                 connexion = null;
+                hall = null;
+                fenetre.setScene(creerEcranConnexion());
+                statut.setText("Connexion perdue avec le serveur");
                 return;
             }
             if (etat.getJeton() != null) {
@@ -163,6 +173,7 @@ public class ApplicationReseauFX extends Application {
         if (commande.equals("FIN_MANCHE")) {
             mancheACommencer = true;
         }
+        
         if (commande.equals("A_TOI_DE_JOUER")) {
             if (mancheACommencer) {
                 numeroManche++;
@@ -177,6 +188,20 @@ public class ApplicationReseauFX extends Application {
         
         if (commande.equals("BIENVENUE")) {
             deconnecte = false;
+        }
+
+        if (commande.equals("HALL")) {
+            afficherHall();
+            return;
+        }
+        if (commande.equals("SALONS")) {
+            if (hall != null) {
+                hall.afficher(etat.getSalons());              // la liste décodée par EtatClient
+            }
+            return;
+        }
+        if (commande.equals("BIENVENUE") && plateau == null && hall != null) {
+            hall.afficherMessage("Salon " + etat.getNumeroSalon() + " : en attente des autres joueurs...");
         }
 
         if (plateau != null) {
@@ -212,7 +237,7 @@ public class ApplicationReseauFX extends Application {
                     connexion.envoyer("REJOUER");
                     info.setText("En attente des autres joueurs...");
                 }, 
-                () -> fenetre.close());
+                () -> connexion.envoyer("QUITTER"));
                 racineJeu.getChildren().add(fin);
             }
 
@@ -296,10 +321,17 @@ public class ApplicationReseauFX extends Application {
         champChat.setPromptText("Écris un message... ");
         Button boutonEnvoyer = new Button("Envoyer");
 
+        Button boutonQuitter = new Button("Quitter le salon");
+        boutonQuitter.setOnAction(e -> {
+            if (!deconnecte) {
+                connexion.envoyer("QUITTER");
+            }
+        });
+
         champChat.setOnAction(e-> envoyerChat(champChat));
         boutonEnvoyer.setOnAction(e -> envoyerChat(champChat));
 
-        HBox ligneChat = new HBox(5, champChat, boutonEnvoyer);
+        HBox ligneChat = new HBox(5, champChat, boutonEnvoyer, boutonQuitter);
 
         BorderPane ecran = new BorderPane();
         ecran.setPadding(new Insets(15));
@@ -425,5 +457,36 @@ public class ApplicationReseauFX extends Application {
         } catch (IOException ex) {
             // le serveur ne répond pas : on réessaiera au prochain tick
         }
+    }
+
+    private void afficherHall() {
+        if (plateau != null) {
+            quitterEcranJeu();
+        }
+        hall = new HallVue(pseudo, 
+            id -> connexion.envoyer("REJOINDRE " + id),
+            commande -> connexion.envoyer(commande));
+        fenetre.setTitle("Six qui prend - en ligne");
+        fenetre.setScene(creerScene(hall));
+    }
+
+    private void quitterEcranJeu() {
+        if (decompte != null) {
+            decompte.stop();                 // sinon le chrono continuerait de tourner dans le vide
+        }
+        plateau = null;
+        mainVue = null;
+        scores = null;
+        racineJeu = null;
+        fin = null;
+        historique = null;
+        historiqueVue = null;
+        numeroManche = 0;
+        numeroTour = 0;
+        mancheACommencer = true;
+        valeurAAnimer = -1;
+        ramasseur = -1;
+        poseurAAnimer = -1;
+        deconnecte = false;
     }
 }

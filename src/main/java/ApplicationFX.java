@@ -77,7 +77,7 @@ public class ApplicationFX extends javafx.application.Application {
         choixNiveau.getItems().addAll(TypeBot.values());           // toutes les valeurs de l'enum
         choixNiveau.setValue(TypeBot.MOYEN);
 
-        Spinner<Integer> spinnerSeuil = new Spinner<>(10, 200, OptionsPartie.SEUIL_DEFAUT, 5);
+        Spinner<Integer> spinnerSeuil = new Spinner<>(OptionsPartie.SEUIL_MIN, OptionsPartie.SEUIL_MAX, OptionsPartie.SEUIL_DEFAUT, 5);
 
         CheckBox caseVariante = new CheckBox("Variante tactique (moins de cartes)");
         caseVariante.getStyleClass().add("texte-table");
