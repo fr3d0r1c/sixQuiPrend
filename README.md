@@ -114,7 +114,7 @@ mvn -q compile exec:java@serveur
 - Si un pare-feu est actif sur cette machine, il faut ouvrir ce port en **entrée** (par exemple `sudo ufw allow 5555/tcp`).
 - Pour que le serveur continue à tourner après la fermeture d'une session SSH, on peut le lancer dans `tmux`. Pour un serveur permanent, la solution recommandée est Docker (voir la section suivante).
 
-**Sur chaque machine joueur :** `.\lancer.bat enligne`, puis taper l'**adresse IP** du serveur à la place de `localhost`.
+**Sur chaque machine joueur :** `.\lancer.bat enligne`, puis taper l'**adresse IP** du serveur à la place de `localhost`, en laissant la case « Connexion sécurisée (TLS) » décochée. Le champ accepte aussi la forme `adresse:port` si le serveur n'utilise pas le port 5555.
 
 Pour vérifier le chemin réseau avant de jouer (PowerShell) :
 
@@ -165,6 +165,45 @@ Il n'y a besoin ni de Java ni de Maven sur la machine serveur : seulement de Doc
 **D'où vient le code.** GitHub reste la source unique du projet (la CI, le badge). Sur le homelab, un **Forgejo** (une forge Git auto-hébergée) en garde un **miroir**, qui se synchronise tout seul, et c'est depuis ce miroir que le homelab récupère le code. Le serveur suit toujours la branche `main`, c'est-à-dire du code mergé et vérifié par la CI.
 
 **Ce que le premier déploiement a appris.** La première construction Docker a échoué : `cannot find symbol: class Salon`. Le fichier `Salon.java` avait disparu du disque, et un commit fait avec `git add -A` avait **enregistré sa suppression** sans que personne ne la remarque : `git add -A` ajoute les nouveaux fichiers, mais aussi les suppressions. Sur le PC de développement, rien ne le signalait ; seule une machine qui repart **uniquement de ce qui est dans Git** (la CI ou Docker) pouvait le révéler. Le fichier a été restauré depuis l'historique de Git. Depuis, un coup d'œil à `git status` avant chaque commit repère les lignes `deleted:`.
+
+### Jouer depuis Internet (Tailscale Funnel)
+
+Le serveur du homelab est aussi ouvert **à tout Internet**, sans que les joueurs aient besoin d'installer Tailscale, sans ouvrir aucun port sur la box et sans révéler l'adresse IP du domicile. C'est le rôle de **Tailscale Funnel**.
+
+```text
+Joueur (n'importe où)          Relais Funnel de Tailscale              Homelab
+client Java ──TLS──► homelab.tailef9dea.ts.net:8443 ──► tunnel chiffré ──► tailscaled déchiffre
+                                                                            ──► localhost:5555 ──► conteneur
+```
+
+**Côté homelab**, une seule commande, qui reste active après un redémarrage :
+
+```bash
+sudo tailscale funnel --bg --tls-terminated-tcp=8443 tcp://localhost:5555
+```
+
+C'est `tailscaled` qui termine le TLS, avec un **vrai certificat** au nom du homelab, obtenu et renouvelé automatiquement. **Le serveur Java n'a pas changé** : il reçoit toujours du texte en clair sur le port 5555. Le port public est 8443, parce que Funnel n'accepte que 443, 8443 ou 10000, et que le 443 est déjà utilisé par le serveur web du homelab.
+
+**Côté joueur**, on coche la case **« Connexion sécurisée (TLS) »** sur l'écran de connexion, et on tape `homelab.tailef9dea.ts.net`. Le champ d'adresse accepte `hote` ou `hote:port` ; sans port, le client prend **5555** en clair, ou **8443** en TLS (`AdresseServeur.PORT_DIRECT` et `PORT_TLS`). L'analyse de la saisie est faite par le `record` `AdresseServeur`, testé à part. La reconnexion automatique réutilise la même adresse, dans le même mode.
+
+**Le TLS dans le client.** Un `SSLSocket` est un `Socket` : seule sa création change, le reste de la classe `Connexion` lit et écrit du texte déjà déchiffré. Mais Java a un piège célèbre : par défaut, un `SSLSocket` vérifie que le certificat est signé par une autorité de confiance, **pas qu'il porte le nom du serveur** auquel on veut parler. Un attaquant placé entre le joueur et le serveur pourrait alors présenter n'importe quel certificat valide (celui de son propre site, par exemple) et lire tout ce qui passe. Le client active donc la même vérification qu'un navigateur :
+
+```java
+SSLParameters parametres = socket.getSSLParameters();
+parametres.setEndpointIdentificationAlgorithm("HTTPS");   // le certificat doit porter le nom du serveur
+socket.setSSLParameters(parametres);
+socket.startHandshake();                                  // la négociation tout de suite : une erreur se voit à la connexion
+```
+
+**La preuve.** Se connecter en TLS à `100.114.54.57:8443` atteint le bon serveur, avec un certificat valide… mais établi pour le nom `homelab.tailef9dea.ts.net`, pas pour cette adresse IP. Le client refuse : « Connexion sécurisée impossible : (certificate_unknown) No subject alternative names matching IP address 100.114.54.57 found ». Une erreur de sécurité est attrapée à part (`SSLException`, avant `IOException`), pour que le joueur sache que le serveur répond mais que la connexion a été refusée par prudence, et non simplement qu'il est « injoignable ».
+
+**Tests réalisés :** une partie jouée à travers le Funnel, **avec Tailscale éteint** sur le PC du joueur (la preuve que l'accès est vraiment public) ; l'unicité des pseudos à travers Internet ; et le refus d'un certificat qui ne correspond pas au nom demandé.
+
+**Limites connues :**
+
+- À travers Funnel, toutes les connexions arrivent au serveur depuis `127.0.0.1`, puisque c'est `tailscaled` qui les transmet. Les protections de la 4.9 fonctionnent toujours, mais le log d'une expulsion ne donne plus la vraie adresse d'un client sans pseudo. Funnel peut transmettre l'adresse d'origine avec le *PROXY protocol*, que le serveur ne sait pas encore lire.
+- `AdresseServeur` découpe la saisie au **dernier** `:` : une adresse IPv6 (qui contient elle-même des `:`) serait mal interprétée. Les joueurs utilisent le nom en `.ts.net`, qui n'est pas concerné.
+- **Les connexions à moitié ouvertes.** Quand un client disparaît brutalement (réseau coupé net, sans fermeture propre), le serveur ne s'en rend compte que lorsqu'il essaie de lui écrire, ce qui peut prendre longtemps. En attendant, son pseudo reste « pris ». La solution habituelle est un **battement de cœur** (un `PING` régulier, et la coupure d'un client qui ne répond plus) : c'est une piste pour la V5, où les WebSockets ont ce mécanisme intégré.
 
 ### Le hall et les salons
 
@@ -217,7 +256,9 @@ Connexion (adresse + pseudo) ──NOM──► HALL ──► Écran du hall : 
 | Une commande du hall (`CREER`, `REJOINDRE`…) est envoyée depuis un salon | Le serveur répond « Tu es dans le salon 2 : envoie QUITTER pour revenir au hall ». |
 | Une erreur de programmation fait planter le traitement d'un message | L'erreur est journalisée en entier dans le terminal du serveur, le client reçoit « Problème au niveau du serveur », et la connexion **continue**. Avant, l'exception tuait le thread du client sans fermer son socket : le client restait connecté, mais plus personne ne lisait ses messages. À la déconnexion, le socket est maintenant toujours fermé. |
 | Pseudo vide, trop long ou déjà pris (sans tenir compte des majuscules, sur tout le serveur, y compris par un joueur dont la place est réservée) | Le serveur refuse avec un message d'erreur. Le joueur peut réessayer sur la même connexion. |
-| Serveur injoignable | L'écran de connexion l'indique, et on peut recliquer une fois le serveur lancé. |
+| Serveur injoignable | L'écran de connexion l'indique, avec l'adresse et le port essayés, et on peut recliquer une fois le serveur lancé. |
+| Connexion sécurisée refusée (certificat qui ne porte pas le nom demandé, serveur qui ne parle pas TLS…) | « Connexion sécurisée impossible », avec la raison donnée par Java. Le client ne se connecte jamais à un serveur dont il n'a pas pu vérifier l'identité. |
+| Adresse mal saisie (port qui n'est pas un nombre, ou hors de 1 à 65535) | « Adresse invalide », avant même d'essayer de se connecter. |
 | Un client envoie une ligne de plus de 1024 octets | Il est expulsé dès le 1025e octet (voir « La sécurité du serveur »). |
 | Un client envoie trop de messages | Ses messages en trop sont refusés avec un avertissement ; s'il insiste, il est expulsé. |
 | Trop de salons (5) ou de connexions (20) | `CREER` est refusé, ou la nouvelle connexion reçoit « Serveur complet » et elle est fermée. |
@@ -281,7 +322,7 @@ Un serveur ouvert sur un réseau reçoit des messages de clients qu'il ne contr�
 
 **Les expulsions sont journalisées** avec l'identité du client : son pseudo s'il en a un, sinon son adresse IP (« Client expulsé (pirate) : Ligne trop longue (plus de 1024 octets) »). Le contenu envoyé par l'attaquant n'est jamais écrit dans les logs, pour qu'il ne puisse pas s'en servir pour les remplir.
 
-**L'accès au homelab avec Tailscale.** Le serveur n'est pas exposé sur Internet : on le rejoint à travers **Tailscale**, un réseau privé chiffré (WireGuard). La configuration par défaut de Tailscale autorisait tout, y compris pour les personnes avec qui on partage une machine : elles auraient pu joindre tous les services du homelab (la forge Git, l'administration du DNS…). Les règles d'accès sont maintenant :
+**L'accès au homelab avec Tailscale.** Sur le réseau privé **Tailscale** (chiffré par WireGuard), on rejoint directement le serveur. Le jeu est aussi ouvert au public, mais **seulement** par Funnel, et seulement son port (voir « Jouer depuis Internet »). La configuration par défaut de Tailscale autorisait tout, y compris pour les personnes avec qui on partage une machine : elles auraient pu joindre tous les services du homelab (la forge Git, l'administration du DNS…). Les règles d'accès sont maintenant :
 
 ```hujson
 "grants": [
@@ -303,7 +344,7 @@ Le **principe du moindre privilège** revient partout : le serveur tourne sans `
 
 ### Le protocole
 
-Les messages sont des lignes de texte, **toujours encodées en UTF-8** : le serveur et tous les clients le précisent explicitement en ouvrant leurs flux, au lieu de dépendre de l'encodage par défaut de la machine. Le premier mot est la commande et la suite contient les données. Les joueurs sont toujours désignés par leur **position** (0, 1, 2…), dans l'ordre du message `JOUEURS`.
+Les messages sont des lignes de texte (transportées en clair, ou chiffrées en TLS à travers Funnel), **toujours encodées en UTF-8** : le serveur et tous les clients le précisent explicitement en ouvrant leurs flux, au lieu de dépendre de l'encodage par défaut de la machine. Le premier mot est la commande et la suite contient les données. Les joueurs sont toujours désignés par leur **position** (0, 1, 2…), dans l'ordre du message `JOUEURS`.
 
 **Du client vers le serveur :**
 
@@ -476,6 +517,7 @@ sixQuiPrend/
     │   │       ├── ApplicationReseauFX.java    écran de connexion, hall et écran de jeu en ligne
     │   │       ├── Connexion.java              le socket, avec un thread de lecture
     │   │       ├── EtatClient.java             la partie vue par le client, reconstruite à partir des messages
+│   │       ├── AdresseServeur.java         l'adresse du serveur saisie par le joueur (hôte, port, TLS)
     │   │       └── ConsoleReseauFX.java        console de débogage du protocole
     │   └── resources/              tout ce qui est chargé avec getResource("/...")
     │       ├── style.css               le style de l'interface graphique (table, cartes, halos, couleurs)
@@ -527,11 +569,12 @@ Maven compile le code et les tests, puis le plugin Surefire trouve tout seul les
 | `TestHistorique` | 6 | l'ajout des lignes, la limite des 50 lignes, la remise à zéro et les messages du chat |
 | `TestResultatPartie` | 5 | le passage d'une partie à sa ligne de texte et inversement, les anciennes lignes à 5 champs et le refus des lignes invalides |
 | `TestStatistiques` | 7 | les calculs par niveau, les cas sans aucune partie, la lecture d'un fichier absent ou abîmé et le filtre par règles |
+| `TestAdresseServeur` | 5 | l'analyse de l'adresse saisie : les ports par défaut en clair et en TLS, `hote:port`, les espaces, et le refus d'un port invalide |
 | `TestLecteurLignes` | 7 | la lecture des lignes avec une limite en octets : `\r\n`, accents et emojis, dernière ligne sans retour, exactement la limite et un octet de trop, et la marge pour le plus long message de chat |
 | `TestLimiteDebit` | 4 | le seau à jetons avec une fausse horloge : la rafale, le remplissage, le plafond et le demi-jeton |
 | `TestFiltreChat` | 5 | le masquage des mots interdits, sans tenir compte des majuscules, et seulement pour des mots entiers |
 | `TestCarte`, `TestSerie`, `TestMain`, `TestPile`, `TestPioche`, `TestJoueur` | 34 | les classes de base du modèle (V1) |
-| **Total** | **161** | |
+| **Total** | **166** | |
 
 Les fichiers créés par les tests (pour `Statistiques`) sont des fichiers temporaires : les tests ne touchent jamais au vrai `stats.txt`.
 
@@ -589,5 +632,6 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - **4.7** : le serveur est **hébergé avec Docker** sur un homelab : une image en deux étapes qui tourne sans droits `root`, un redémarrage automatique, une rotation des logs, et un déploiement en deux commandes depuis la branche `main` ;
   - **4.8** : l'**accès à distance avec Tailscale** : les règles d'accès ne laissent aux amis invités que le port du jeu, sur la seule machine du serveur. Le test avec un ami reste à faire ;
   - **4.9** : la **sécurité du serveur** : une longueur maximale des lignes, une limite de débit par client (seau à jetons, avertissements puis expulsion), des limites de salons et de connexions, Dependabot, CodeQL, et une CI en lecture seule ;
-  - la suite, prévue : l'ouverture publique du serveur avec Tailscale Funnel, avec un vrai chiffrement TLS dans le client, puis le tag `v4` ;
+  - **4.8 bis** : le serveur est **ouvert à tout Internet** avec Tailscale Funnel, sans port ouvert sur la box. Le client peut se connecter en **TLS**, avec un certificat valide et la vérification du nom du serveur ;
+  - la suite, prévue : le tag `v4` ;
 - **v5** (prévue) : un client web en Vue.js, relié au même serveur par des WebSockets.
