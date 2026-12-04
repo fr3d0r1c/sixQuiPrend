@@ -1,0 +1,8 @@
+target/
+out/
+.git/
+.github/
+*.class
+*.pdf
+docs/
+stats.txt
