@@ -23,7 +23,7 @@ public class ConsoleReseauFX extends Application {
         saisie.setPromptText("Tape un message (ex. NOM Fred), puis Entrée");
 
         // ce que fait la connexion à chaque message reçu (déjà sur le fil de JavaFX)
-        connexion = new Connexion("localhost", 5555, message -> afficher("← " + message));
+        connexion = new Connexion(new AdresseServeur("localhost", AdresseServeur.PORT_DIRECT, false), message -> afficher("← " + message));
 
         // Entrée dans le champ : on envoie, on affiche, puis on vide le champ
         saisie.setOnAction(e -> {

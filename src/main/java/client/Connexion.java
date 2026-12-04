@@ -3,6 +3,11 @@ package client;
 import java.io.*;
 import java.net.Socket;
 import java.util.function.Consumer;
+
+import javax.net.ssl.SSLParameters;
+import javax.net.ssl.SSLSocket;
+import javax.net.ssl.SSLSocketFactory;
+
 import javafx.application.Platform;
 import java.nio.charset.StandardCharsets;
 
@@ -10,8 +15,12 @@ public class Connexion {
     private final Socket socket;
     private final PrintWriter sortie;
 
-    public Connexion(String adresse, int port, Consumer<String> quandMessage) throws IOException {
-        socket = new Socket(adresse, port);
+    public Connexion(AdresseServeur adresse, Consumer<String> quandMessage) throws IOException {
+        if (adresse.tls()) {
+            socket = ouvrirTls(adresse);
+        } else {
+            socket = new Socket(adresse.hote(), adresse.port());
+        }
         sortie = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
         BufferedReader entree = new BufferedReader(new InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8));
 
@@ -37,5 +46,17 @@ public class Connexion {
 
     public void fermer() throws IOException {
         socket.close();
+    }
+
+    private static Socket ouvrirTls(AdresseServeur adresse) throws IOException {
+        SSLSocket s = (SSLSocket) SSLSocketFactory.getDefault().createSocket(adresse.hote(), adresse.port());
+
+        // vérifier que le certificat appartient bien à CE serveur, et pas seulement qu'il est valide
+        SSLParameters parametres = s.getSSLParameters();
+        parametres.setEndpointIdentificationAlgorithm("HTTPS");
+        s.setSSLParameters(parametres);
+
+        s.startHandshake();          // la négociation TLS tout de suite : un problème de certificat se voit à la connexion
+        return s;
     }
 }

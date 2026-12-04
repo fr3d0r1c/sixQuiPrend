@@ -7,6 +7,7 @@ import javafx.geometry.Pos;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;        // attention à l'import automatique de VS Code !
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
@@ -20,6 +21,9 @@ import vue.*;
 import javafx.scene.layout.StackPane;
 import javafx.scene.input.*;
 import java.util.ArrayDeque;
+
+import javax.net.ssl.SSLException;
+
 import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.animation.KeyFrame;
@@ -65,13 +69,15 @@ public class ApplicationReseauFX extends Application {
 
     private FinPartieVue fin;
 
-    private String adresse;            // retenue à la connexion, pour pouvoir se reconnecter
+    private AdresseServeur serveur;            // retenue à la connexion, pour pouvoir se reconnecter
     private Timeline reconnexion;
     private long finReconnexion;       // au-delà, la réservation du serveur a expiré
     private static final int INTERVALLE_RECONNEXION = 3;
 
     private HallVue hall;
     private String pseudo;
+
+    
 
     @Override
     public void start(Stage fenetre) {
@@ -98,26 +104,37 @@ public class ApplicationReseauFX extends Application {
         statut = new Label("");
         statut.getStyleClass().add("texte-table");
 
-        Button boutonConnecter = new Button("Se connecter");
-        boutonConnecter.setOnAction(e -> seConnecter(champAdresse.getText(), champPseudo.getText()));
+        CheckBox caseTls = new CheckBox("Connexion sécurisée (TLS)");
+        caseTls.getStyleClass().add("texte-table");
+        champAdresse.setPromptText("adresse ou adresse:port");
 
-        VBox racine = new VBox(15, titre, champAdresse, champPseudo, boutonConnecter, statut);
+        Button boutonConnecter = new Button("Se connecter");
+        boutonConnecter.setOnAction(e -> seConnecter(champAdresse.getText(), caseTls.isSelected(), champPseudo.getText()));
+
+        VBox racine = new VBox(15, titre, champAdresse, champPseudo, boutonConnecter, statut, caseTls);
         racine.setAlignment(Pos.CENTER);
         racine.getStyleClass().add("table");
         return creerScene(racine);
     }
 
-    private void seConnecter(String adresse, String pseudo) {
+    private void seConnecter(String saisie, boolean tls, String pseudo) {
         this.pseudo = pseudo;
-        this.adresse = adresse;
+        try {
+            serveur = AdresseServeur.lire(saisie, tls);
+        } catch (IllegalArgumentException e) {
+            statut.setText("Adresse invalide : " + e.getMessage());
+            return;
+        }
         try {
             if (connexion == null) {
-                connexion = new Connexion(adresse, 5555, message -> recevoir(message));
+                connexion = new Connexion(serveur, message -> recevoir(message));
             }
             connexion.envoyer("NOM " + pseudo);
             statut.setText("Connexion...");
+        } catch (SSLException ex) {
+            statut.setText("Connexion sécurisée impossible : " + ex.getMessage());
         } catch (IOException ex) {
-            statut.setText("Impossible de joindre le serveur " + adresse);
+            statut.setText("Impossible de joindre " + serveur.hote() + ":" + serveur.port());
         }
     }
 
@@ -451,7 +468,7 @@ public class ApplicationReseauFX extends Application {
             return;
         }
         try {
-            connexion = new Connexion(adresse, 5555, message -> recevoir(message));
+            connexion = new Connexion(serveur, message -> recevoir(message));
             connexion.envoyer("RETOUR " + etat.getJeton());
             reconnexion.stop();                    // connecté : on attend la réponse du serveur
         } catch (IOException ex) {
