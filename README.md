@@ -218,6 +218,9 @@ Connexion (adresse + pseudo) ──NOM──► HALL ──► Écran du hall : 
 | Une erreur de programmation fait planter le traitement d'un message | L'erreur est journalisée en entier dans le terminal du serveur, le client reçoit « Problème au niveau du serveur », et la connexion **continue**. Avant, l'exception tuait le thread du client sans fermer son socket : le client restait connecté, mais plus personne ne lisait ses messages. À la déconnexion, le socket est maintenant toujours fermé. |
 | Pseudo vide, trop long ou déjà pris (sans tenir compte des majuscules, sur tout le serveur, y compris par un joueur dont la place est réservée) | Le serveur refuse avec un message d'erreur. Le joueur peut réessayer sur la même connexion. |
 | Serveur injoignable | L'écran de connexion l'indique, et on peut recliquer une fois le serveur lancé. |
+| Un client envoie une ligne de plus de 1024 octets | Il est expulsé dès le 1025e octet (voir « La sécurité du serveur »). |
+| Un client envoie trop de messages | Ses messages en trop sont refusés avec un avertissement ; s'il insiste, il est expulsé. |
+| Trop de salons (5) ou de connexions (20) | `CREER` est refusé, ou la nouvelle connexion reçoit « Serveur complet » et elle est fermée. |
 | Message invalide (carte absente de la main, mauvais numéro de série, commande inconnue, message de chat vide ou trop long…) | Le serveur répond `ERREUR` et ignore le message : **le serveur ne fait jamais confiance au client**. |
 | Création d'un salon invalide (niveau inconnu, seuil hors limites, 0 humain, plus de 10 joueurs, syntaxe incomplète) | Le serveur répond `ERREUR` avec la règle ou la syntaxe attendue, et ne crée rien. |
 | Salon inconnu, ou salon complet | `ERREUR Salon inconnu` ou `ERREUR La partie est complète`. |
@@ -252,6 +255,51 @@ Dans les deux derniers cas, il reçoit aussi `DELAI` avec le **temps qui reste v
 **Pendant l'absence, le bot ne joue pas tout de suite.** Le joueur absent est traité comme un joueur qui ne répond pas : c'est le minuteur qui joue à sa place quand le délai expire. Un joueur qui revient vite retrouve donc sa main et son choix en attente, au lieu de découvrir que le bot a déjà joué pour lui.
 
 **Côté client.** Le client JavaFX garde son jeton en mémoire. S'il perd la connexion pendant la partie, il désactive les clics, puis il tente de se reconnecter **toutes les 3 secondes** en envoyant `RETOUR`, pendant 2 minutes au plus. Le joueur n'a rien à faire. Avec le client texte, il suffit de relancer le client et de taper `RETOUR <jeton>`.
+
+### La sécurité du serveur
+
+Un serveur ouvert sur un réseau reçoit des messages de clients qu'il ne contrôle pas. Les règles du jeu étaient déjà vérifiées côté serveur depuis la V2 ; la 4.9 protège maintenant le serveur **lui-même** contre un client malveillant ou buggé, qui voudrait le saturer avec des messages pourtant valides.
+
+| Protection | Limite | Si elle est dépassée |
+| --- | --- | --- |
+| Longueur d'une ligne | 1024 octets (`Protocole.LONGUEUR_MAX_LIGNE`) | le client est **expulsé** |
+| Débit de messages | 10 messages d'un coup, puis 5 par seconde | le message est refusé (`ERREUR Trop de messages, ralentis`) ; après 10 refus rapprochés, le client est **expulsé** |
+| Nombre de salons | 5 (`ServeurJeu.MAX_SALONS`) | `CREER` est refusé, le client reste dans le hall |
+| Nombre de connexions | 20 (`ServeurJeu.MAX_CONNEXIONS`) | la connexion reçoit `ERREUR Serveur complet`, puis elle est fermée, sans démarrer de thread |
+
+**La longueur des lignes.** `BufferedReader.readLine()` lit jusqu'au prochain retour à la ligne, **sans aucune limite** : un client qui envoie des centaines de mégaoctets sans jamais de retour à la ligne pouvait remplir la mémoire du serveur et faire tomber toutes les parties de tous les salons, avec une seule connexion. Il est remplacé par la classe `LecteurLignes`, qui lit **octet par octet** et lance une `LigneTropLongueException` dès que la limite est dépassée.
+
+- La limite compte des **octets** et non des caractères : c'est la mémoire qu'elle protège, et elle doit s'appliquer **avant** le décodage. En UTF-8, un « é » occupe 2 octets et un emoji 4.
+- La ligne honnête la plus longue est un message de chat de 100 emojis : `CHAT ` + 100 × 4 octets = 405 octets. La limite de 1024 octets garde une marge confortable, et **un test la vérifie** : si un jour `FiltreChat.LONGUEUR_MAX` augmente sans que la limite suive, la CI échoue.
+- La ligne est décodée en UTF-8 **une seule fois, une fois complète**. Décoder octet par octet couperait les caractères accentués en deux.
+
+**Le débit de messages : le seau à jetons.** Chaque client a un « seau » de 10 jetons ; chaque message en consomme un, et le seau se remplit tout seul de 5 jetons par seconde. Un humain qui tape vite pendant un instant puise dans sa réserve, qui se reconstitue pendant qu'il réfléchit ; un script qui envoie des centaines de messages vide le seau en un instant. Pour décider **quand couper**, la même classe `LimiteDebit` sert une seconde fois : un seau de **patience** de 10 avertissements, qui se remplit d'un par seconde. Chaque message refusé consomme un avertissement, et un client qui n'a plus de patience est expulsé. Un joueur qui dépasse la limite de temps en temps est seulement averti ; un script est coupé en quelques millisecondes. Testé en vrai avec 100 messages collés d'un coup : 9 réponses (le `NOM` avait déjà consommé un jeton), exactement 10 avertissements, puis l'expulsion.
+
+**Une horloge injectée.** Comme le `Random` de l'EXPERT, l'horloge de `LimiteDebit` est passée à son constructeur. Le serveur utilise la vraie (`System::currentTimeMillis`) ; les tests utilisent une fausse horloge qu'ils font avancer eux-mêmes, et vérifient en quelques millisecondes ce qui demanderait plusieurs secondes d'attente. Les jetons sont des `double` : au bout de 100 ms, un client a gagné un demi-jeton, et un `int` le perdrait.
+
+**Les limites de salons et de connexions.** Chaque salon a son propre thread (son minuteur), et chaque connexion aussi : sans limite, un script lent et parfaitement poli pouvait en accumuler des milliers. La vérification de la limite de connexions et l'ajout du client se font **dans la même méthode `synchronized`** : sinon, deux connexions arrivées en même temps pourraient voir toutes les deux « 19 clients » et passer toutes les deux.
+
+**Les expulsions sont journalisées** avec l'identité du client : son pseudo s'il en a un, sinon son adresse IP (« Client expulsé (pirate) : Ligne trop longue (plus de 1024 octets) »). Le contenu envoyé par l'attaquant n'est jamais écrit dans les logs, pour qu'il ne puisse pas s'en servir pour les remplir.
+
+**L'accès au homelab avec Tailscale.** Le serveur n'est pas exposé sur Internet : on le rejoint à travers **Tailscale**, un réseau privé chiffré (WireGuard). La configuration par défaut de Tailscale autorisait tout, y compris pour les personnes avec qui on partage une machine : elles auraient pu joindre tous les services du homelab (la forge Git, l'administration du DNS…). Les règles d'accès sont maintenant :
+
+```hujson
+"grants": [
+    // moi : accès complet à mes machines
+    {"src": ["autogroup:member"], "dst": ["*"], "ip": ["*"]},
+    // les amis avec qui le homelab est partagé : seulement le serveur de jeu
+    {"src": ["autogroup:shared"], "dst": ["homelab"], "ip": ["tcp:5555"]},
+],
+```
+
+Tailscale bloque les autres ports directement sur le homelab, avant même que le trafic atteigne Docker. Un test, dans le même fichier, vérifie à chaque modification que le propriétaire garde bien l'accès au jeu et à la forge Git : impossible de s'enfermer dehors par erreur.
+
+**Les outils de GitHub.**
+
+- **Dependabot** (`.github/dependabot.yml`) surveille chaque semaine les trois sources de dépendances du projet : le `pom.xml` (JavaFX, JUnit, les plugins Maven), les actions de la CI, et les images du `Dockerfile`. Quand une mise à jour sort, il ouvre une pull request, que la CI teste automatiquement.
+- **CodeQL** analyse le code à chaque push et cherche des schémas dangereux connus. Sa première analyse n'a trouvé **aucun problème dans le code Java**, et une alerte dans la CI : le workflow ne précisait pas ses permissions, et recevait donc les droits par défaut du dépôt, écriture comprise. Il a maintenant `permissions: contents: read` : la CI n'a besoin que de lire le code. Si une action utilisée par la CI était un jour compromise, elle ne pourrait rien modifier.
+
+Le **principe du moindre privilège** revient partout : le serveur tourne sans `root` dans Docker, les amis n'accèdent qu'au port du jeu, et la CI n'a que le droit de lecture.
 
 ### Le protocole
 
@@ -385,6 +433,7 @@ sixQuiPrend/
 ├── Dockerfile                      l'image du serveur, construite en deux étapes
 ├── compose.yaml                    le lancement du serveur avec Docker Compose (port, redémarrage, logs)
 ├── .dockerignore                   ce que Docker n'envoie pas dans la construction
+├── .github/                        la CI (workflows/ci.yaml) et Dependabot (dependabot.yml)
 ├── docs/                           les images du README
 └── src/
     ├── main/
@@ -419,6 +468,8 @@ sixQuiPrend/
     │   │   │   ├── ClientJeu.java          côté serveur : la connexion avec un joueur
     │   │   │   ├── Protocole.java          encodage et décodage des messages
     │   │   │   ├── FiltreChat.java         la longueur maximale et le masquage des mots interdits
+│   │   │   ├── LecteurLignes.java      la lecture des lignes avec une limite en octets (et LigneTropLongueException)
+│   │   │   ├── LimiteDebit.java        le seau à jetons qui limite le débit de messages
     │   │   │   ├── ClientTexte, ClientAuto clients de test
     │   │   │   └── ServeurEcho, ServeurChat…   exercices d'apprentissage des sockets
     │   │   └── client/                 le client graphique en ligne
@@ -455,7 +506,7 @@ Les vues affichent donc l'une ou l'autre sans changer une ligne de leur code.
 
 **Le minuteur du serveur et les annulations.** Le délai de jeu utilise un `ScheduledExecutorService`, qui exécute une action au bout de N secondes dans un autre thread. Le danger : le joueur peut jouer pile au moment où le délai expire, et le serveur jouerait alors une deuxième fois à sa place. Pour l'éviter, chaque attente reçoit un **numéro**, augmenté à chaque fois qu'une attente se termine. Quand le minuteur se déclenche, il vérifie que son numéro est toujours le numéro en cours, sinon il ne fait rien. Avec `synchronized`, le minuteur et les messages des joueurs ne peuvent pas modifier la partie en même temps.
 
-**Pas de nombres magiques.** Les valeurs des règles ont un nom et ne sont écrites qu'une fois : `OptionsPartie.SEUIL_DEFAUT` (66), `OptionsPartie.SEUIL_MIN` (10) et `SEUIL_MAX` (200), `Pioche.NB_CARTES_MAX` (104), `Historique.TAILLE_MAX` (50), `FiltreChat.LONGUEUR_MAX` (100), `Salon.DELAI_CARTE` (30 s), `Salon.DELAI_SERIE` (15 s) et `Salon.DELAI_RETOUR` (120 s). La pioche connaît son propre nombre de cartes (`getNombreCartes()`), ce qui a permis d'ajouter la variante tactique sans toucher au reste des règles.
+**Pas de nombres magiques.** Les valeurs des règles ont un nom et ne sont écrites qu'une fois : `OptionsPartie.SEUIL_DEFAUT` (66), `OptionsPartie.SEUIL_MIN` (10) et `SEUIL_MAX` (200), `Pioche.NB_CARTES_MAX` (104), `Historique.TAILLE_MAX` (50), `FiltreChat.LONGUEUR_MAX` (100), `Salon.DELAI_CARTE` (30 s), `Salon.DELAI_SERIE` (15 s), `Salon.DELAI_RETOUR` (120 s), `Protocole.LONGUEUR_MAX_LIGNE` (1024 octets), `ServeurJeu.MAX_SALONS` (5) et `MAX_CONNEXIONS` (20), et les réglages du débit de messages dans `ClientJeu`. La pioche connaît son propre nombre de cartes (`getNombreCartes()`), ce qui a permis d'ajouter la variante tactique sans toucher au reste des règles.
 
 ## Tests
 
@@ -472,13 +523,15 @@ Maven compile le code et les tests, puis le plugin Surefire trouve tout seul les
 | `TestJeu` | 65 | les règles, les bots (dont l'EXPERT et ses adversaires simulés), le tour étape par étape, la mémoire des cartes vues, les options de partie, la variante tactique, le remplacement d'un joueur par un bot et son retour (le nom retrouve sa forme d'origine) |
 | `TestSimulateurTour` | 5 | le coût d'une carte sur un tour simulé, et la vérification que la simulation ne modifie pas la vraie partie |
 | `TestProtocole` | 13 | l'encodage et le décodage de chaque message, avec des tests d'aller-retour, et le décodage de la liste des salons (vide, un salon, plusieurs) |
-| `TestEtatClient` | 10 | la reconstruction de la partie côté client à partir des messages reçus, dont la remise à zéro pour rejouer, la fin du choix de série quand le serveur ramasse à la place du joueur la mémorisation du jeton, la liste et le numéro du salon, et la remise à zéro en revenant au hall |
+| `TestEtatClient` | 10 | la reconstruction de la partie côté client à partir des messages reçus, dont la remise à zéro pour rejouer, la fin du choix de série quand le serveur ramasse à la place du joueur, la mémorisation du jeton, la liste et le numéro du salon, et la remise à zéro en revenant au hall |
 | `TestHistorique` | 6 | l'ajout des lignes, la limite des 50 lignes, la remise à zéro et les messages du chat |
 | `TestResultatPartie` | 5 | le passage d'une partie à sa ligne de texte et inversement, les anciennes lignes à 5 champs et le refus des lignes invalides |
 | `TestStatistiques` | 7 | les calculs par niveau, les cas sans aucune partie, la lecture d'un fichier absent ou abîmé et le filtre par règles |
+| `TestLecteurLignes` | 7 | la lecture des lignes avec une limite en octets : `\r\n`, accents et emojis, dernière ligne sans retour, exactement la limite et un octet de trop, et la marge pour le plus long message de chat |
+| `TestLimiteDebit` | 4 | le seau à jetons avec une fausse horloge : la rafale, le remplissage, le plafond et le demi-jeton |
 | `TestFiltreChat` | 5 | le masquage des mots interdits, sans tenir compte des majuscules, et seulement pour des mots entiers |
 | `TestCarte`, `TestSerie`, `TestMain`, `TestPile`, `TestPioche`, `TestJoueur` | 34 | les classes de base du modèle (V1) |
-| **Total** | **150** | |
+| **Total** | **161** | |
 
 Les fichiers créés par les tests (pour `Statistiques`) sont des fichiers temporaires : les tests ne touchent jamais au vrai `stats.txt`.
 
@@ -508,6 +561,8 @@ Les tests restent entièrement reproductibles, et ils échoueront si une modific
 
 Le résultat apparaît à côté de chaque commit sur GitHub (une coche verte ou une croix rouge), et le badge en haut de ce README montre l'état de la branche principale. Le dossier `.m2` de Maven est gardé en cache d'une exécution à l'autre, pour ne pas retélécharger JavaFX et JUnit à chaque fois : une exécution prend environ 25 secondes.
 
+Le workflow n'a que le droit de **lire** le dépôt (`permissions: contents: read`), et le code est aussi analysé par **CodeQL** à chaque push (voir « La sécurité du serveur »).
+
 La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler du code JavaFX n'affiche rien, et aucun test n'ouvre de fenêtre. C'est un bénéfice direct de la séparation entre les règles (`modele/`) et l'affichage (`vue/`) : tout ce qui est testé se teste sans interface graphique.
 
 ## Versions
@@ -532,5 +587,7 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - **4.5** : la **reconnexion** : un jeton secret, à usage unique, permet à un joueur déconnecté de reprendre sa place pendant 2 minutes. Le client JavaFX se reconnecte tout seul, et le joueur retrouve la partie là où elle en est, avec le temps qui reste. Les messages de la partie ne sont plus envoyés aux connexions qui n'ont pas de joueur ;
   - **4.6** : les **salons** : un hall où l'on choisit son pseudo, puis la création et le choix d'un salon, avec une liste mise à jour en direct. Un seul serveur fait tourner plusieurs parties en même temps, et un salon abandonné est supprimé. Le client JavaFX a son écran du hall et un bouton pour quitter un salon ;
   - **4.7** : le serveur est **hébergé avec Docker** sur un homelab : une image en deux étapes qui tourne sans droits `root`, un redémarrage automatique, une rotation des logs, et un déploiement en deux commandes depuis la branche `main` ;
-  - la suite, prévue : l'accès à distance pour les amis avec Tailscale, puis la limitation du nombre de messages, Dependabot et CodeQL ;
+  - **4.8** : l'**accès à distance avec Tailscale** : les règles d'accès ne laissent aux amis invités que le port du jeu, sur la seule machine du serveur. Le test avec un ami reste à faire ;
+  - **4.9** : la **sécurité du serveur** : une longueur maximale des lignes, une limite de débit par client (seau à jetons, avertissements puis expulsion), des limites de salons et de connexions, Dependabot, CodeQL, et une CI en lecture seule ;
+  - la suite, prévue : l'ouverture publique du serveur avec Tailscale Funnel, avec un vrai chiffrement TLS dans le client, puis le tag `v4` ;
 - **v5** (prévue) : un client web en Vue.js, relié au même serveur par des WebSockets.
