@@ -10,6 +10,8 @@ import java.util.List;
 
 
 public class Protocole {
+    public static final int LONGUEUR_MAX_LIGNE = 1024;
+    
     public static String commande(String ligne) {
         int espace = ligne.indexOf(' ');
         if (espace == -1) {
