@@ -78,7 +78,6 @@ public class Salon {
      }
 
     public synchronized void diffuser(String message) {
-        System.out.println(message);
         for (ClientJeu client : clients) {
             if (client.getJoueur() != null) {
                 client.envoyer(message);
