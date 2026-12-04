@@ -1,0 +1,16 @@
+version: 2
+updates:
+  - package-ecosystem: "maven"
+    directory: "/"                 # où se trouve le pom.xml
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"                 # Dependabot trouve tout seul le dossier .github/workflows
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "docker"
+    directory: "/"                 # où se trouve le Dockerfile
+    schedule:
+      interval: "weekly"
