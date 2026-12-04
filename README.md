@@ -112,7 +112,7 @@ mvn -q compile exec:java@serveur
 
 - Le serveur écoute sur le **port TCP 5555**, sur toutes les interfaces.
 - Si un pare-feu est actif sur cette machine, il faut ouvrir ce port en **entrée** (par exemple `sudo ufw allow 5555/tcp`).
-- Pour que le serveur continue à tourner après la fermeture d'une session SSH, on peut le lancer dans `tmux`.
+- Pour que le serveur continue à tourner après la fermeture d'une session SSH, on peut le lancer dans `tmux`. Pour un serveur permanent, la solution recommandée est Docker (voir la section suivante).
 
 **Sur chaque machine joueur :** `.\lancer.bat enligne`, puis taper l'**adresse IP** du serveur à la place de `localhost`.
 
@@ -123,6 +123,48 @@ Test-NetConnection 192.168.1.133 -Port 5555     # doit afficher TcpTestSucceeded
 ```
 
 Les clients n'ouvrent que des connexions **sortantes** : il n'y a rien à ouvrir dans le pare-feu des machines joueurs.
+
+### Héberger le serveur avec Docker
+
+Le serveur tourne en permanence sur un **homelab** (un PC sous Debian 13), dans un conteneur Docker, à côté d'autres applications. Il démarre tout seul avec la machine, et redémarre s'il plante.
+
+**Déployer ou mettre à jour** (sur la machine serveur, dans le dossier du dépôt cloné) :
+
+```bash
+git pull                       # récupérer la dernière version de main
+docker compose up -d --build   # reconstruire l'image et relancer le conteneur en arrière-plan
+docker compose logs -f         # suivre les logs (Ctrl+C quitte les logs, le serveur continue)
+```
+
+Il n'y a besoin ni de Java ni de Maven sur la machine serveur : seulement de Docker. Tout ce qu'il faut pour compiler est dans l'image.
+
+**Une image en deux étapes** (`Dockerfile`) :
+
+```text
+Étape « build »   : Maven + JDK 27   ──►  mvn compile  ──►  target/classes
+                                                              │ seules les classes compilées passent
+Étape finale       : JRE 27 seul      ◄──────────────────────┘  ──►  java -cp classes reseau.ServeurJeu
+```
+
+- L'image finale ne contient **ni Maven, ni le JDK complet, ni les dépendances téléchargées, ni le code source** : seulement Java et les classes compilées. Elle est plus légère, et plus sûre : moins d'outils à l'intérieur, c'est moins de choses qu'un attaquant pourrait utiliser. Le serveur n'utilise aucune bibliothèque (ni JavaFX, ni JUnit), donc il n'y a même pas besoin de fabriquer un `.jar`.
+- **Le `pom.xml` est copié avant le code.** Docker garde chaque instruction en cache, couche par couche. Quand seul le code Java change, l'étape qui télécharge les dépendances (`mvn dependency:go-offline`) est réutilisée telle quelle : une reconstruction passe de **111 secondes à 20 secondes**.
+- **Le serveur ne tourne pas en `root`** : il est lancé par un utilisateur système sans droits, `joueur`. Si une faille permettait un jour de prendre le contrôle du processus Java, l'attaquant n'aurait presque aucun droit dans le conteneur.
+- **`-Dstdout.encoding=UTF-8`** : un conteneur n'a pas de langue configurée, et sans cette option les accents des logs (« Salon 1 créé ») deviendraient des `?`. C'est le même problème que le `chcp 65001` de la console Windows.
+- Le fichier **`.dockerignore`** exclut ce que Docker n'a pas besoin de recevoir (`target/`, `.git/`, les anciens `.class`, les PDF du sujet…) : le contexte de construction ne pèse que quelques dizaines de kilo-octets.
+
+**Le lancement** (`compose.yaml`) :
+
+| Réglage | Valeur | Pourquoi |
+| --- | --- | --- |
+| `ports` | `"5555:5555"` | port de la machine : port du conteneur. Le côté conteneur est fixé par le code (`ServeurJeu.PORT`), et les clients se connectent sur 5555 |
+| `restart` | `unless-stopped` | le conteneur redémarre s'il plante ou si la machine redémarre, sauf si on l'a arrêté soi-même |
+| `logging` | `json-file`, `max-size: 10m`, `max-file: 3` | par défaut, Docker garde **tous** les logs d'un conteneur, sans limite de taille, et ils finiraient par remplir le disque de toutes les applications du homelab. Avec cette rotation, ils ne dépassent jamais 30 Mo |
+
+**Journaliser les événements, pas le trafic.** Jusqu'à la V4, le serveur affichait chaque message envoyé aux joueurs : pratique pour déboguer, mais des centaines de lignes par partie. Les logs racontent maintenant seulement **ce qui se passe** : un salon créé ou fermé, un joueur parti ou revenu, une erreur.
+
+**D'où vient le code.** GitHub reste la source unique du projet (la CI, le badge). Sur le homelab, un **Forgejo** (une forge Git auto-hébergée) en garde un **miroir**, qui se synchronise tout seul, et c'est depuis ce miroir que le homelab récupère le code. Le serveur suit toujours la branche `main`, c'est-à-dire du code mergé et vérifié par la CI.
+
+**Ce que le premier déploiement a appris.** La première construction Docker a échoué : `cannot find symbol: class Salon`. Le fichier `Salon.java` avait disparu du disque, et un commit fait avec `git add -A` avait **enregistré sa suppression** sans que personne ne la remarque : `git add -A` ajoute les nouveaux fichiers, mais aussi les suppressions. Sur le PC de développement, rien ne le signalait ; seule une machine qui repart **uniquement de ce qui est dans Git** (la CI ou Docker) pouvait le révéler. Le fichier a été restauré depuis l'historique de Git. Depuis, un coup d'œil à `git status` avant chaque commit repère les lignes `deleted:`.
 
 ### Le hall et les salons
 
@@ -169,6 +211,7 @@ Connexion (adresse + pseudo) ──NOM──► HALL ──► Écran du hall : 
 | Un joueur part pendant que les autres attendent de rejouer | Il est remplacé par un bot, et la nouvelle partie démarre dès que tous les joueurs restants ont cliqué sur « Rejouer ». |
 | Le dernier joueur humain est coupé en pleine partie | Le salon garde la partie **2 minutes**, au cas où le joueur revient. Si personne n'est revenu, le salon est **supprimé** : son minuteur s'arrête, et il disparaît de la liste du hall. Sans ça, les bots continuaient à jouer seuls, un tour toutes les 30 secondes, pour toujours. |
 | Le dernier joueur humain quitte le salon (`QUITTER`), ou part sur l'écran de fin ou avant le début de la partie | Il n'y a rien à reprendre : le salon est supprimé tout de suite. |
+| Le processus du serveur plante | Docker le relance automatiquement (`restart: unless-stopped`). Les parties en cours sont perdues, mais le serveur est de nouveau disponible en quelques secondes. |
 | Le serveur s'arrête | Le client désactive les clics et essaie de se reconnecter toutes les 3 secondes. Au bout de 2 minutes, il affiche « Connexion perdue définitivement ». |
 | Quelqu'un se connecte au port 5555 sans choisir de pseudo | Il ne reçoit **rien** : chaque salon ne diffuse ses messages (séries, scores, chat…) qu'à ses propres joueurs, et la liste des salons n'est envoyée qu'aux clients du hall qui ont un pseudo. Avant la 4.5, une connexion anonyme, ou un client refusé parce que la partie était complète, pouvait suivre toute la partie et lire le chat. |
 | Une commande du hall (`CREER`, `REJOINDRE`…) est envoyée depuis un salon | Le serveur répond « Tu es dans le salon 2 : envoie QUITTER pour revenir au hall ». |
@@ -339,6 +382,9 @@ Le projet suit l'**arborescence standard de Maven** : le code dans `src/main/jav
 sixQuiPrend/
 ├── pom.xml                         la description du projet pour Maven (Java 27, JavaFX, plugins de lancement)
 ├── lancer.bat                      raccourcis Windows vers les commandes Maven
+├── Dockerfile                      l'image du serveur, construite en deux étapes
+├── compose.yaml                    le lancement du serveur avec Docker Compose (port, redémarrage, logs)
+├── .dockerignore                   ce que Docker n'envoie pas dans la construction
 ├── docs/                           les images du README
 └── src/
     ├── main/
@@ -485,5 +531,6 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - **4.4** : un **serveur plus fiable** : il se remet à zéro quand le dernier humain part, ses échanges sont explicitement en UTF-8, et le compte à rebours du client est calculé à partir de l'heure de fin du délai ;
   - **4.5** : la **reconnexion** : un jeton secret, à usage unique, permet à un joueur déconnecté de reprendre sa place pendant 2 minutes. Le client JavaFX se reconnecte tout seul, et le joueur retrouve la partie là où elle en est, avec le temps qui reste. Les messages de la partie ne sont plus envoyés aux connexions qui n'ont pas de joueur ;
   - **4.6** : les **salons** : un hall où l'on choisit son pseudo, puis la création et le choix d'un salon, avec une liste mise à jour en direct. Un seul serveur fait tourner plusieurs parties en même temps, et un salon abandonné est supprimé. Le client JavaFX a son écran du hall et un bouton pour quitter un salon ;
-  - la suite, prévue : l'hébergement du serveur (Docker, accès à distance avec Tailscale, chiffrement TLS, limitation du nombre de messages) ;
+  - **4.7** : le serveur est **hébergé avec Docker** sur un homelab : une image en deux étapes qui tourne sans droits `root`, un redémarrage automatique, une rotation des logs, et un déploiement en deux commandes depuis la branche `main` ;
+  - la suite, prévue : l'accès à distance pour les amis avec Tailscale, puis la limitation du nombre de messages, Dependabot et CodeQL ;
 - **v5** (prévue) : un client web en Vue.js, relié au même serveur par des WebSockets.
