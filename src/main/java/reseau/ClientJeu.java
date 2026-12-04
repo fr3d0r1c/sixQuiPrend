@@ -15,10 +15,26 @@ public class ClientJeu implements Runnable {
     private String pseudo;
     private Salon salon;
 
+    private static final int RAFALE_MESSAGES = 10;
+    private static final double MESSAGES_PAR_SECONDE = 5;
+    private static final int AVERTISSEMENTS_MAX = 10;
+    private static final double AVERTISSEMENTS_PAR_SECONDE = 1;
+
+    private final LimiteDebit debit = new LimiteDebit(RAFALE_MESSAGES, MESSAGES_PAR_SECONDE);
+    private final LimiteDebit patience = new LimiteDebit(AVERTISSEMENTS_MAX, AVERTISSEMENTS_PAR_SECONDE);
+
     public ClientJeu(Socket socket, ServeurJeu serveur) throws IOException {
         this.socket = socket;
         this.serveur = serveur;
-        this.sortie = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);   // existe AVANT que le client soit visible des autres
+        this.sortie = new PrintWriter(new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true); // existe
+                                                                                                                       // AVANT
+                                                                                                                       // que
+                                                                                                                       // le
+                                                                                                                       // client
+                                                                                                                       // soit
+                                                                                                                       // visible
+                                                                                                                       // des
+                                                                                                                       // autres
     }
 
     public void envoyer(String message) {
@@ -53,9 +69,17 @@ public class ClientJeu implements Runnable {
     public void run() {
         try {
             LecteurLignes lecteur = new LecteurLignes(socket.getInputStream(), Protocole.LONGUEUR_MAX_LIGNE);
-            
+
             String ligne;
             while ((ligne = lecteur.lireLigne()) != null) {
+                if (!debit.autoriser()) {
+                    if (!patience.autoriser()) {
+                        System.out.println("Client expulsé (" + identite() + ") : trop de messages");
+                        return;
+                    }
+                    envoyer("ERREUR Trop de messages, ralentis");
+                    continue;
+                }
                 try {
                     serveur.recevoir(this, ligne);
                 } catch (RuntimeException e) {
@@ -66,7 +90,7 @@ public class ClientJeu implements Runnable {
                 }
             }
         } catch (LigneTropLongueException e) {
-            System.out.println("Client expulsé (" + (pseudo != null ? pseudo : socket.getInetAddress()) + ") : " + e.getMessage());
+            System.out.println("Client expulsé (" + identite() + ") : " + e.getMessage());
         } catch (IOException e) {
             System.out.println("Connexion perdue : " + e.getMessage());
         } finally {
@@ -77,5 +101,9 @@ public class ClientJeu implements Runnable {
                 // déjà fermé : rien à faire
             }
         }
+    }
+
+    private String identite() {
+        return (pseudo != null ? pseudo : socket.getInetAddress().toString());
     }
 }
