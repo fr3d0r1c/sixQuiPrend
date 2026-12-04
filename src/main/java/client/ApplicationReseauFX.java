@@ -140,11 +140,10 @@ public class ApplicationReseauFX extends Application {
 
     // ===== LE CŒUR : chaque ligne reçue du serveur passe ici =====
     private void traiterMessage(String message) {
-        System.out.println("← " + message);
         etat.traiter(message);
         String commande = Protocole.commande(message);
 
-        // une erreur AVANT la partie (pseudo invalide, partie complète) : on l'affiche sur l'écran 1
+        // une erreur hors partie (pseudo invalide, salon complet…) : dans le hall s'il est affiché, sinon sur l'écran de connexion
         if (plateau == null && commande.equals("ERREUR")) {
             if (hall != null) {
                 hall.afficherMessage(etat.getDerniereErreur());

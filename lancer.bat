@@ -61,12 +61,12 @@ goto fin
 echo.
 echo Utilisation : .\lancer.bat ^<cible^> [arguments]
 echo.
-echo   tests              tests unitaires (TestJeu, TestProtocole, TestEtatClient, TestSimulateurTour, TestHistorique, TestResultatPartie, TestFiltreChat, TestStatistiques)
+echo   tests              les tests unitaires (JUnit)
 echo   console            le jeu en console
 echo   bench              le benchmark des bots
 echo   fx                 le jeu graphique en local
-echo   serveur    
-echo                        le serveur de jeu (H humains, B bots)
+echo   serveur            le serveur de jeu
+echo                        
 echo   texte [adresse]    un client a la main
 echo   auto PSEUDO        un client automatique
 echo   clientfx           la console de debogage du protocole

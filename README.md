@@ -622,7 +622,7 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - du confort de jeu : historique des coups, glisser-déposer, sons ;
   - des statistiques sauvegardées dans `stats.txt`, affichées sur l'accueil selon les règles choisies ;
   - un jeu en ligne complet : le même confort qu'en local, un chat filtré, un délai de jeu avec compte à rebours, et le bouton « Rejouer » sans relancer le serveur.
-- **v4** (en cours) :
+- **v4** (tag git `v4`) : un projet industrialisé, testé automatiquement, hébergé et sécurisé :
   - **4.1** : le projet est construit avec **Maven** (arborescence standard, JavaFX téléchargé automatiquement, un lancement par exécution de plugin). Comme Maven compile tout le projet à chaque fois, il a révélé un bug caché depuis la V3 : le jeu console ne compilait plus ;
   - **4.2** : les tests passent à **JUnit 6** (141 tests lancés par `mvn test`), et le hasard de l'EXPERT est injecté pour rendre ses tests reproductibles ;
   - **4.3** : l'**intégration continue** avec GitHub Actions lance les 141 tests à chaque push, sur une machine Linux ;
@@ -632,6 +632,5 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - **4.7** : le serveur est **hébergé avec Docker** sur un homelab : une image en deux étapes qui tourne sans droits `root`, un redémarrage automatique, une rotation des logs, et un déploiement en deux commandes depuis la branche `main` ;
   - **4.8** : l'**accès à distance avec Tailscale** : les règles d'accès ne laissent aux amis invités que le port du jeu, sur la seule machine du serveur. Le test avec un ami reste à faire ;
   - **4.9** : la **sécurité du serveur** : une longueur maximale des lignes, une limite de débit par client (seau à jetons, avertissements puis expulsion), des limites de salons et de connexions, Dependabot, CodeQL, et une CI en lecture seule ;
-  - **4.8 bis** : le serveur est **ouvert à tout Internet** avec Tailscale Funnel, sans port ouvert sur la box. Le client peut se connecter en **TLS**, avec un certificat valide et la vérification du nom du serveur ;
-  - la suite, prévue : le tag `v4` ;
-- **v5** (prévue) : un client web en Vue.js, relié au même serveur par des WebSockets.
+  - **4.8 bis** : le serveur est **ouvert à tout Internet** avec Tailscale Funnel, sans port ouvert sur la box. Le client peut se connecter en **TLS**, avec un certificat valide et la vérification du nom du serveur.
+- **v5** (prévue) : un client web en Vue.js, jouable depuis un simple navigateur, relié au même serveur par des WebSockets.
