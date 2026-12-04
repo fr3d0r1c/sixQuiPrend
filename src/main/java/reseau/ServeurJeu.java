@@ -13,6 +13,9 @@ public class ServeurJeu {
     private final Map<Integer, Salon> salons = new HashMap<>();          
     private int prochainId = 1;
 
+    private static final int MAX_SALONS = 5;
+    private static final int MAX_CONNEXIONS = 20;
+
     public static void main(String[] args) throws IOException {
         new ServeurJeu().demarrer();
     }
@@ -23,14 +26,22 @@ public class ServeurJeu {
             while (true) {
                 Socket socket = serveur.accept();
                 ClientJeu client = new ClientJeu(socket, this);
-                ajouter(client);
+                if (!ajouter(client)) {
+                    client.envoyer("ERREUR Serveur complet (" + MAX_CONNEXIONS + " connexions), réessaie plus tard");
+                    socket.close();
+                    continue;
+                }
                 new Thread(client).start();
             }
         }
     }
 
-    public synchronized void ajouter(ClientJeu client) {
+    public synchronized boolean ajouter(ClientJeu client) {
+        if (clients.size() >= MAX_CONNEXIONS) {
+            return false;
+        }
         clients.add(client);
+        return true;
     }
 
     public synchronized void retirer(ClientJeu client) {
@@ -160,6 +171,11 @@ public class ServeurJeu {
     private void traiterCreer(ClientJeu client, String donnees) {
         if (client.getPseudo() == null) {
             client.envoyer("ERREUR Choisis d'abord un pseudo avec NOM");
+            return;
+        }
+
+        if (salons.size() >= MAX_SALONS) {
+            client.envoyer("ERREUR Le serveur a déjà " + MAX_SALONS + " salons : rejoins-en un, ou réessaie plus tard");
             return;
         }
         
