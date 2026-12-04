@@ -196,7 +196,7 @@ public class ServeurJeu {
             Salon salon = new Salon(this, prochainId, nbHumains, nbBots, niveau, options);
             salons.put(prochainId, salon);
             prochainId++;
-            System.out.println("Salon " + salon.getId() + "créé (" + salon.decrire() + ")");
+            System.out.println("Salon " + salon.getId() + " créé (" + salon.decrire() + ")");
             salon.entrer(client);
             diffuserSalons();
         } catch (IllegalArgumentException e) {
