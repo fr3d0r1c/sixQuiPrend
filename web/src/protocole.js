@@ -64,3 +64,10 @@ export function decoderScores(texte) {
   }
   return texte.split('|').map(serie => serie.split(',').map(Number))
 }
+
+export function decoderClassement(texte) {
+  if (texte === '') {
+    return []
+  }
+  return texte.split(';').map(s => Number(s))
+}

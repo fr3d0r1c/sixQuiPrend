@@ -4,6 +4,7 @@ import { etat } from '../etat.js'
 import { jouerCarte, choisirSerie, envoyer } from '../connexion.js'
 import CarteJeu from './CarteJeu.vue'
 import HistoriqueChat from './HistoriqueChat.vue'
+import FinPartie from './FinPartie.vue'
 
 // --- Le compte à rebours ---
 // « maintenant » est mis à jour 4 fois par seconde : tout ce qui en dépend se recalcule
@@ -24,6 +25,7 @@ const secondes = computed(() => {
 
 // --- La consigne affichée en haut ---
 const consigne = computed(() => {
+  if (etat.classement) return 'Partie terminée'
   if (etat.doisChoisirSerie) return 'Ta carte est trop petite : choisis la série à ramasser'
   if (etat.quiChoisit !== -1) return `${etat.noms[etat.quiChoisit]} choisit une série à ramasser…`
   if (etat.monTour) return 'À toi de jouer !'
@@ -32,6 +34,7 @@ const consigne = computed(() => {
 </script>
 
 <template>
+  <FinPartie v-if="etat.classement" />
   <h2>Salon {{ etat.numeroSalon }}</h2>
   <p>
     <strong>{{ consigne }}</strong>

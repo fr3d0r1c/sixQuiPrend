@@ -45,3 +45,8 @@ export function choisirSerie(numero) {
 export function envoyerChat(texte) {
   envoyer(`CHAT ${texte}`)
 }
+
+export function rejouer() {
+  envoyer('REJOUER')
+  etat.pretARejouer = false
+}

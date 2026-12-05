@@ -89,4 +89,29 @@ describe('etat', () => {
       '· Tour 1 ·',
     ])
   })
+
+  it('FIN_PARTIE donne le classement et arrête le tour', () => {
+    traiter('A_TOI_DE_JOUER')
+    traiter('FIN_PARTIE 1;0')
+    expect(etat.classement).toEqual([1, 0])
+    expect(etat.monTour).toBe(false)
+  })
+  
+  it('NOUVELLE_PARTIE efface le classement mais garde ma position et mon jeton', () => {
+    traiter('BIENVENUE 1')
+    traiter('FIN_PARTIE 1;0')
+    traiter('JETON abc')
+    traiter('NOUVELLE_PARTIE')
+    expect(etat.classement).toBe(null)
+    expect(etat.pretARejouer).toBe(false)
+    expect(etat.maPosition).toBe(1)
+    expect(etat.jeton).toBe('abc')
+  })
+
+  it('RAMASSE termine l\'attente du choix de série', () => {
+    traiter('ATTENTE_SERIE 2')
+    expect(etat.quiChoisit).toBe(2)
+    traiter('RAMASSE 2 5')
+    expect(etat.quiChoisit).toBe(-1)
+  })
 })

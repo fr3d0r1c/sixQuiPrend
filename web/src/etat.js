@@ -1,6 +1,7 @@
 import { reactive } from 'vue'
 import { commande, donnees, decoderSalons, decoderValeurs,
-         decoderSeries, decoderScores, decoderJoueurs } from './protocole.js'
+         decoderSeries, decoderScores, decoderJoueurs, 
+         decoderClassement} from './protocole.js'
 
 export const etat = reactive({
   // hall (5.3)
@@ -23,6 +24,8 @@ export const etat = reactive({
   historique: [],
   manche: 1,
   tour: 0,
+  classement: null,
+  pretARejouer: false,
 })
 
 function reinitialiserPartie() {
@@ -33,6 +36,8 @@ function reinitialiserPartie() {
   etat.historique = []
   etat.manche = 1
   etat.tour = 0
+  etat.classement = null
+  etat.pretARejouer = false
 }
 
 // Équivalent d'EtatClient.traiter()
@@ -101,6 +106,7 @@ export function traiter(ligne) {
       if (qui === etat.maPosition) {
         etat.doisChoisirSerie = false       // c'est moi qui ai ramassé : choix terminé
       }
+      etat.quiChoisit = -1
       break
     }
     case 'POSE': {
@@ -125,13 +131,19 @@ export function traiter(ligne) {
       etat.tour = 0                        // le prochain A_TOI_DE_JOUER sera le tour 1
       break
     case 'DELAI':
-      etat.finDelai = Date.now() + decoderValeurs(d)[0] * 1000
+      etat.finDelai = Date.now() + decoderValeurs(d)[0] * 1000 
       break
     case 'JETON':
       etat.jeton = d
       break
     case 'NOUVELLE_PARTIE':
       reinitialiserPartie()
+      break
+    case 'FIN_PARTIE':
+      etat.classement = decoderClassement(d)
+      etat.monTour = false
+      etat.finDelai = 0
+      ajouterHistorique('=== Fin de la partie ===')
       break
     default:
       console.log('non géré :', ligne)      // FIN_MANCHE, CHAT… arrivent à la 5.5
