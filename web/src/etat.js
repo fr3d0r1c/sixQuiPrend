@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { commande, donnees, decoderSalons, decoderValeurs,
          decoderSeries, decoderScores, decoderJoueurs, 
          decoderClassement} from './protocole.js'
+import { calculerRangs, calculerMouvements, memesRangs } from './classement.js'
 
 export const etat = reactive({
   // hall (5.3)
@@ -26,6 +27,9 @@ export const etat = reactive({
   tour: 0,
   classement: null,
   pretARejouer: false,
+  rangs: [],
+  mouvements: [],
+  dureeDelai: 30
 })
 
 function reinitialiserPartie() {
@@ -38,6 +42,8 @@ function reinitialiserPartie() {
   etat.tour = 0
   etat.classement = null
   etat.pretARejouer = false
+  etat.rangs = []
+  etat.mouvements = []
 }
 
 // Équivalent d'EtatClient.traiter()
@@ -81,10 +87,17 @@ export function traiter(ligne) {
     case 'SERIES':
       etat.series = decoderSeries(d)
       break
-    case 'SCORES':
+    case 'SCORES': {
       etat.scores = decoderScores(d)
+      const nouveaux = calculerRangs(etat.scores)
+      if (!memesRangs(etat.rangs, nouveaux)) {      // seulement si un rang a VRAIMENT bougé
+        etat.mouvements = calculerMouvements(etat.rangs, nouveaux)
+        etat.rangs = nouveaux
+      }
       break
+    }
     case 'A_TOI_DE_JOUER':
+      etat.erreur = ''
       etat.monTour = true
       etat.quiChoisit = -1         // plus personne ne choisit
       etat.tour++
@@ -132,6 +145,7 @@ export function traiter(ligne) {
       break
     case 'DELAI':
       etat.finDelai = Date.now() + decoderValeurs(d)[0] * 1000 
+      etat.dureeDelai = decoderValeurs(d)[0] 
       break
     case 'JETON':
       etat.jeton = d

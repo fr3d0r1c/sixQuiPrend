@@ -20,10 +20,13 @@ function valider() {
     <!-- {{ }} affiche du TEXTE : un message « <script>… » s'affiche tel quel, sans s'exécuter -->
     <li v-for="(ligne, i) in etat.historique" :key="i">{{ ligne }}</li>
   </ul>
-  <input v-model="message" placeholder="Écris un message…" maxlength="200" @keyup.enter="valider" />
-  <button @click="valider">Envoyer</button>
+  <div style="display: flex; gap: 8px">
+    <input v-model="message" placeholder="Écris un message…" maxlength="200" @keyup.enter="valider" />
+    <button class="bouton bouton--principal" @click="valider">Envoyer</button>
+  </div>
 </template>
 
 <style scoped>
-.historique { max-height: 15rem; overflow-y: auto; }
+.historique { list-style: none; margin: 0 0 10px; padding: 0; max-height: 15rem; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+input { flex-grow: 1; min-width: 0; min-height: 44px; box-sizing: border-box; padding: 0 12px; background: var(--fond); color: var(--texte); border: var(--epaisseur) solid var(--bord); border-radius: calc(var(--rayon) / 2); font: inherit; }
 </style>

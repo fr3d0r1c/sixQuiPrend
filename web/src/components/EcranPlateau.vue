@@ -5,6 +5,8 @@ import { jouerCarte, choisirSerie, envoyer } from '../connexion.js'
 import CarteJeu from './CarteJeu.vue'
 import HistoriqueChat from './HistoriqueChat.vue'
 import FinPartie from './FinPartie.vue'
+import ClassementDirect from './ClassementDirect.vue'
+import { tetes } from '@/cartes.js'
 
 // --- Le compte à rebours ---
 // « maintenant » est mis à jour 4 fois par seconde : tout ce qui en dépend se recalcule
@@ -31,36 +33,111 @@ const consigne = computed(() => {
   if (etat.monTour) return 'À toi de jouer !'
   return 'En attente des autres joueurs…'
 })
+
+// Nombre total de têtes d'une série
+function tetesSerie(serie) {
+  return serie.reduce((somme, v) => somme + tetes(v), 0)
+}
+
+// Largeur de la jauge du minuteur, en %
+const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / etat.dureeDelai) * 100))
 </script>
 
 <template>
-  <FinPartie v-if="etat.classement" />
-  <h2>Salon {{ etat.numeroSalon }}</h2>
-  <p>
-    <strong>{{ consigne }}</strong>
-    <span v-if="secondes !== null"> ({{ secondes }} s)</span>
-  </p>
+  <div class="plateau">
+    <FinPartie v-if="etat.classement" />
 
-  <h3>Séries</h3>
-  <!-- v-for avec l'indice : (élément, indice) in tableau -->
-  <div v-for="(serie, i) in etat.series" :key="i">
-    <CarteJeu v-for="v in serie" :key="v" :valeur="v" statique petite />
-    <button v-if="etat.doisChoisirSerie" @click="choisirSerie(i)">Ramasser</button>
+    <header class="barre">
+      <span class="info">Salon {{ etat.numeroSalon }} · Manche {{ etat.manche }}</span>
+      <span class="espace"></span>
+      <div v-if="secondes !== null" class="minuteur" :class="{ 'minuteur--urgent': secondes <= 5 }">
+        <strong>{{ secondes }} s</strong>
+        <span class="jauge"><span :style="{ width: jauge + '%' }"></span></span>
+      </div>
+      <button class="bouton" @click="envoyer('QUITTER')">Quitter le salon</button>
+    </header>
+
+    <div class="consigne" :class="{ 'consigne--active': etat.monTour || etat.doisChoisirSerie }">
+      {{ consigne }}
+    </div>
+
+    <div class="milieu">
+      <section class="tapis" aria-label="Séries">
+        <div v-for="(serie, i) in etat.series" :key="i" class="serie">
+          <div class="serie__titre">
+            Série {{ i + 1 }}
+            <small>{{ tetesSerie(serie) }} {{ tetesSerie(serie) > 1 ? 'têtes' : 'tête' }}</small>
+          </div>
+          <div class="serie__cartes">
+            <CarteJeu v-for="v in serie" :key="v" :valeur="v" statique petite />
+            <!-- emplacements vides : de la position serie.length + 1 jusqu'à 6 -->
+            <span v-for="k in 6 - serie.length" :key="'vide' + k"
+                  class="emplacement" :class="{ 'emplacement--danger': serie.length + k === 6 }">
+              {{ serie.length + k === 6 ? '6e' : '' }}
+            </span>
+          </div>
+          <button v-if="etat.doisChoisirSerie" class="bouton bouton--alerte"
+                  @click="choisirSerie(i)">Ramasser</button>
+        </div>
+      </section>
+
+      <aside class="cote">
+        <ClassementDirect />
+        <div class="panneau"><HistoriqueChat /></div>
+      </aside>
+    </div>
+
+    <section class="panneau main" aria-label="Ma main">
+      <h2>Ma main</h2>
+      <div class="main__cartes">
+        <CarteJeu v-for="v in etat.main" :key="v" :valeur="v"
+                  :cliquable="etat.monTour" @choisie="jouerCarte" />
+      </div>
+    </section>
+
+    <p v-if="etat.erreur" class="erreur" role="alert">{{ etat.erreur }}</p>
   </div>
-
-  <h3>Joueurs</h3>
-  <ul>
-    <li v-for="(nom, i) in etat.noms" :key="i">
-      {{ nom }}<span v-if="i === etat.maPosition"> (toi)</span> :
-      {{ etat.scores[i]?.[0] }} pts, {{ etat.scores[i]?.[1] }} têtes dans le tas
-    </li>
-  </ul>
-
-  <h3>Ma main</h3>
-  <CarteJeu v-for="v in etat.main" :key="v" :valeur="v"
-            :cliquable="etat.monTour" @choisie="jouerCarte" />
-
-  <HistoriqueChat />
-  <p v-if="etat.erreur" class="erreur">{{ etat.erreur }}</p>
-  <button @click="envoyer('QUITTER')">Quitter le salon</button>
 </template>
+
+<style scoped>
+.plateau { max-width: 1280px; margin: 0 auto; padding: 0 20px 28px; display: flex; flex-direction: column; gap: 16px; }
+
+/* Barre du haut */
+.barre { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.espace { flex-grow: 1; }                          /* pousse la suite vers la droite */
+.info { padding: 4px 14px; background: var(--panneau); border: var(--epaisseur) solid var(--bord); border-radius: 999px; font-weight: 800; }
+.minuteur { display: flex; align-items: center; gap: 10px; font-family: var(--police-chiffres); font-size: 1.2em; }
+.jauge { width: 90px; height: 10px; overflow: hidden; background: color-mix(in srgb, var(--texte) 15%, transparent); border-radius: 999px; }
+.jauge span { display: block; height: 100%; background: #3FB86B; transition: width 250ms linear; }
+.minuteur--urgent { color: #E0342B; }
+.minuteur--urgent .jauge span { background: #E0342B; }
+
+/* Consigne */
+.consigne { padding: 12px 20px; border: var(--epaisseur) solid var(--bord); border-radius: var(--rayon); background: var(--panneau); font-family: var(--police-titre); font-size: 1.3em; }
+.consigne--active { background: var(--alerte); color: #2B2140; box-shadow: var(--ombre); }
+
+/* Milieu : tapis + colonne de droite */
+.milieu { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; }
+.tapis { flex: 999 1 620px; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 16px; background: var(--tapis); border: calc(var(--epaisseur) + 1px) solid var(--bord); border-radius: calc(var(--rayon) + 10px); box-shadow: var(--ombre); }
+.cote { flex: 1 1 320px; min-width: 280px; display: flex; flex-direction: column; gap: 20px; }
+
+/* Une série */
+.serie { display: flex; align-items: center; gap: 12px; padding: 8px 12px; background: rgba(255, 255, 255, 0.12); border-radius: var(--rayon); }
+.serie__titre { width: 76px; flex-shrink: 0; color: #FFFFFF; font-family: var(--police-titre); line-height: 1.2; }
+.serie__titre small { display: block; font-family: var(--police-texte); opacity: 0.85; }
+.serie__cartes { display: flex; flex-wrap: wrap; align-items: center; flex-grow: 1; }
+.emplacement { width: 64px; height: 88px; margin: 4px; box-sizing: border-box; display: grid; place-items: center; border: 3px dashed rgba(255, 255, 255, 0.45); border-radius: 12px; color: #FFB4B4; font-family: var(--police-titre); }
+.emplacement--danger { border-color: #FFB4B4; }
+
+/* Ma main */
+.main__cartes { display: flex; flex-wrap: wrap; padding-top: 12px; }
+
+.erreur { margin: 0; font-weight: 800; color: #E0342B; }
+
+/* Cyberpunk : bandes sombres bordées de cyan au lieu d'un tapis */
+[data-theme="cyber"] .tapis { background: transparent; border: none; box-shadow: none; padding: 0; }
+[data-theme="cyber"] .serie { background: var(--panneau); border: 1px solid var(--bord); border-left: 3px solid var(--accent); border-radius: 0; }
+[data-theme="cyber"] .serie__titre { color: var(--accent); }
+[data-theme="cyber"] .emplacement { border: 1px dashed var(--bord); border-radius: 6px; }
+[data-theme="cyber"] .emplacement--danger { border-color: var(--accent-2); color: var(--accent-2); }
+</style>

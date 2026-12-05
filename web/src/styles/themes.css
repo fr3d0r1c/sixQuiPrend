@@ -67,3 +67,29 @@ h1, h2, h3 {
     linear-gradient(90deg, rgba(34, 232, 255, 0.05) 1px, transparent 1px);
   background-size: 32px 32px;
 }
+
+/* Un panneau : le bloc blanc (clair) ou sombre (cyber) */
+.panneau {
+  background: var(--panneau);
+  border: var(--epaisseur) solid var(--bord);
+  border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+  padding: 16px;
+}
+.panneau h2 { margin: 0 0 4px; font-size: 1.3em; }
+
+/* Les boutons */
+.bouton {
+  min-height: 44px;
+  padding: 0 16px;
+  background: var(--panneau);
+  color: var(--texte);
+  border: var(--epaisseur) solid var(--bord);
+  border-radius: calc(var(--rayon) * 0.75);
+  box-shadow: var(--ombre);
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
+}
+.bouton--principal { background: var(--accent); }
+.bouton--alerte { background: var(--alerte); }

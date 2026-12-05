@@ -11,9 +11,17 @@ onMounted(reprendre)
 </script>
 
 <template>
-  <h1>Six qui prend</h1>
-  <div style="display: flex; justify-content: flex-end"><BoutonTheme></BoutonTheme></div>
+  <header class="entete">
+    <h1><span class="logo">6</span> qui prend !</h1>
+    <BoutonTheme />
+  </header>
   <EcranConnexion v-if="etat.ecran === 'connexion'" />
   <EcranHall v-else-if="etat.ecran === 'hall'" />
   <EcranPlateau v-else />
 </template>
+
+<style scoped>
+.entete { max-width: 1280px; margin: 0 auto; padding: 16px 20px; display: flex; align-items: center; justify-content: space-between; }
+h1 { margin: 0; display: flex; align-items: center; gap: 10px; font-size: 1.8em; }
+.logo { display: inline-grid; place-items: center; width: 44px; height: 44px; background: var(--accent); color: #FFFFFF; border: var(--epaisseur) solid var(--bord); border-radius: 12px; box-shadow: var(--ombre); transform: rotate(-6deg); }
+</style>

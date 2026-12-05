@@ -114,4 +114,13 @@ describe('etat', () => {
     traiter('RAMASSE 2 5')
     expect(etat.quiChoisit).toBe(-1)
   })
+
+  it('garde la flèche quand le serveur renvoie les mêmes scores', () => {
+    traiter('SCORES 0,0|0,0')            // à égalité : rangs [1, 1]
+    traiter('SCORES 0,5|0,0')            // le joueur 0 ramasse 5 : il passe 2e
+    expect(etat.rangs).toEqual([2, 1])
+    expect(etat.mouvements).toEqual([-1, 0])
+    traiter('SCORES 0,5|0,0')            // le même message, encore une fois
+    expect(etat.mouvements).toEqual([-1, 0]) // la flèche n'a pas disparu
+  })
 })
