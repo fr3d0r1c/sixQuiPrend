@@ -7,7 +7,7 @@
     <!-- 1. L'identité du projet -->
     <groupId>io.github.fr3d0r1c</groupId>
     <artifactId>six-qui-prend</artifactId>
-    <version>4.0</version>
+    <version>5.0-SNAPSHOT</version>
 
     <!-- 2. Les réglages -->
     <properties>

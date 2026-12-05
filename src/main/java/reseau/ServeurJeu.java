@@ -25,13 +25,14 @@ public class ServeurJeu {
             System.out.println("Serveur de jeu sur le port " + PORT);
             while (true) {
                 Socket socket = serveur.accept();
-                ClientJeu client = new ClientJeu(socket, this);
+                CanalTcp canal = new CanalTcp(socket);
+                ClientJeu client = new ClientJeu(canal, this);
                 if (!ajouter(client)) {
                     client.envoyer("ERREUR Serveur complet (" + MAX_CONNEXIONS + " connexions), réessaie plus tard");
-                    socket.close();
+                    canal.fermer();
                     continue;
                 }
-                new Thread(client).start();
+                canal.demarrer(client);
             }
         }
     }
