@@ -44,7 +44,7 @@ const consigne = computed(() => {
   <h3>Séries</h3>
   <!-- v-for avec l'indice : (élément, indice) in tableau -->
   <div v-for="(serie, i) in etat.series" :key="i">
-    <CarteJeu v-for="v in serie" :key="v" :valeur="v" :cliquable="false" />
+    <CarteJeu v-for="v in serie" :key="v" :valeur="v" statique petite />
     <button v-if="etat.doisChoisirSerie" @click="choisirSerie(i)">Ramasser</button>
   </div>
 
