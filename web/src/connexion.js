@@ -8,7 +8,7 @@ let ws = null  // la WebSocket, partagée par tout le fichier
 
 function lire(cle) {
   try {
-    return sessionStorage.getItem(cle)
+    return window.sessionStorage.getItem(cle)
   } catch {
     return null
   }
@@ -17,9 +17,9 @@ function lire(cle) {
 function ecrire(cle, valeur) {
   try {
     if (valeur === null) {
-      sessionStorage.removeItem(cle)
+      window.sessionStorage.removeItem(cle)
     } else {
-      sessionStorage.setItem(cle, valeur)
+      window.sessionStorage.setItem(cle, valeur)
     }
   } catch {
     // stockage indisponible : la reconnexion ne marchera pas, mais le jeu oui

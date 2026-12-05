@@ -1,0 +1,69 @@
+/* ---------- Thème clair (par défaut) ---------- */
+:root,
+[data-theme="clair"] {
+  --fond: #FFF3D6;
+  --texte: #2B2140;
+  --texte-doux: #5E5670;
+  --panneau: #FFFFFF;
+  --bord: #2B2140;
+  --epaisseur: 3px;               /* épaisseur des contours */
+  --rayon: 18px;                  /* arrondi des panneaux */
+  --ombre: 0 5px 0 #2B2140;       /* ombre « cartoon » décalée */
+  --accent: #FF7A45;              /* boutons principaux */
+  --accent-2: #7B5CFF;            /* « toi », chat */
+  --alerte: #FFD23F;              /* bannière « À toi de jouer » */
+  --tapis: #237A4B;
+  --police-titre: 'Fredoka', sans-serif;
+  --police-texte: 'Nunito', sans-serif;
+  --police-chiffres: 'Fredoka', sans-serif;
+  /* couleur d'une carte selon son nombre de têtes */
+  --carte-1: #FFFFFF;
+  --carte-2: #8FD8FF;
+  --carte-3: #FFD23F;
+  --carte-5: #FF9A3C;
+  --carte-7: #FF6B6B;
+}
+
+/* ---------- Thème cyberpunk ---------- */
+[data-theme="cyber"] {
+  --fond: #0a0614;
+  --texte: #E9E4FF;
+  --texte-doux: #9a90c0;
+  --panneau: #140d26;
+  --bord: #3a2c66;
+  --epaisseur: 1px;
+  --rayon: 0;                     /* angles vifs */
+  --ombre: 0 0 14px rgba(34, 232, 255, 0.25);   /* un halo, pas une ombre */
+  --accent: #22e8ff;
+  --accent-2: #ff3cac;
+  --alerte: #e6ff3a;
+  --tapis: #140d26;
+  --police-titre: 'Orbitron', sans-serif;
+  --police-texte: 'Rajdhani', sans-serif;
+  --police-chiffres: 'JetBrains Mono', monospace;
+  --carte-1: #9fb3d1;
+  --carte-2: #22e8ff;
+  --carte-3: #e6ff3a;
+  --carte-5: #ff9a1f;
+  --carte-7: #ff3cac;
+}
+
+/* ---------- Ce qui s'applique à toute la page ---------- */
+body {
+  margin: 0;
+  background-color: var(--fond);
+  color: var(--texte);
+  font-family: var(--police-texte);
+}
+
+h1, h2, h3 {
+  font-family: var(--police-titre);
+}
+
+/* La grille néon du fond : seulement en cyberpunk */
+[data-theme="cyber"] body {
+  background-image:
+    linear-gradient(rgba(34, 232, 255, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(34, 232, 255, 0.05) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
