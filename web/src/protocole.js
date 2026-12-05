@@ -57,3 +57,10 @@ export function decoderSalons(texte) {
     }
   })
 }
+
+export function decoderScores(texte) {
+  if (texte === '') {
+    return []
+  }
+  return texte.split('|').map(serie => serie.split(',').map(Number))
+}

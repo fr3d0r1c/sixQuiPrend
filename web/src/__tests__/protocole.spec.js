@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { describe, it, expect } from 'vitest'
-import { commande, donnees, decoderValeurs, decoderSeries, decoderSalons } from '../protocole.js'
+import { commande, donnees, decoderValeurs, decoderSeries, decoderSalons, decoderScores } from '../protocole.js'
 
 describe('protocole', () => {
   it('sépare la commande et les données', () => {
@@ -32,5 +32,9 @@ describe('protocole', () => {
 
   it('décode une liste vide', () => {
     expect(decoderSalons('')).toEqual([])
+  })
+
+  it('décode les scores', () => {
+    expect(decoderScores('0,5|12,0')).toEqual([[0, 5], [12, 0]])
   })
 })

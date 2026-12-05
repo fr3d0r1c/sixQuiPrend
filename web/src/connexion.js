@@ -1,5 +1,4 @@
-import { etat } from './etat.js'
-import { commande, donnees, decoderSalons } from './protocole.js'
+import { etat, traiter } from './etat.js'
 
 // Adresse du serveur en développement (on la rendra configurable à la 5.6)
 const URL_SERVEUR = 'ws://localhost:5556'
@@ -33,25 +32,12 @@ export function seConnecter(pseudo) {
   }
 }
 
-// Équivalent de traiterMessage dans ApplicationReseauFX
-function traiter(ligne) {
-  const d = donnees(ligne)
-  switch (commande(ligne)) {
-    case 'HALL':
-      etat.ecran = 'hall'
-      etat.numeroSalon = null
-      break
-    case 'SALONS':
-      etat.salons = decoderSalons(d)
-      break
-    case 'SALON':
-      etat.numeroSalon = Number(d)     // attention : d est un texte
-      etat.ecran = 'salon'
-      break
-    case 'ERREUR':
-      etat.erreur = d
-      break
-    default:
-      console.log('non géré :', ligne)   // le plateau arrive à la 5.4
-  }
+export function jouerCarte(valeur) {
+  envoyer(`CARTE ${valeur}`)
+  etat.monTour = false
+}
+
+export function choisirSerie(numero) {
+  envoyer(`SERIE ${numero}`)               // la commande s'appelle SERIE, avec le numéro (0 à 3)
+  etat.doisChoisirSerie = false
 }
