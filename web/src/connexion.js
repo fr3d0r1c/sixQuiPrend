@@ -1,9 +1,30 @@
 import { etat, traiter } from './etat.js'
 
-// Adresse du serveur en développement (on la rendra configurable à la 5.6)
 const URL_SERVEUR = 'ws://localhost:5556'
+const CLE_JETON = 'sixquiprend.jeton'
+const CLE_PSEUDO = 'sixquiprend.pseudo'
 
-let ws = null   // la WebSocket, partagée par tout le fichier
+let ws = null  // la WebSocket, partagée par tout le fichier
+
+function lire(cle) {
+  try {
+    return sessionStorage.getItem(cle)
+  } catch {
+    return null
+  }
+}
+
+function ecrire(cle, valeur) {
+  try {
+    if (valeur === null) {
+      sessionStorage.removeItem(cle)
+    } else {
+      sessionStorage.setItem(cle, valeur)
+    }
+  } catch {
+    // stockage indisponible : la reconnexion ne marchera pas, mais le jeu oui
+  }
+}
 
 export function envoyer(ligne) {
   // n'envoie que si la connexion est ouverte (comme ton CanalWebSocket côté serveur)
@@ -12,24 +33,39 @@ export function envoyer(ligne) {
   }
 }
 
-export function seConnecter(pseudo) {
-  etat.erreur = ''
-  etat.pseudo = pseudo
-
-  // Déjà connecté (ex. : le pseudo précédent était pris) : on retente juste NOM
-  if (ws !== null && ws.readyState === WebSocket.OPEN) {
-    envoyer(`NOM ${pseudo}`)
-    return
-  }
-
+function ouvrir(premierMessage) {
   ws = new WebSocket(URL_SERVEUR)
-  ws.onopen = () => envoyer(`NOM ${pseudo}`)
-  ws.onmessage = (e) => traiter(e.data)
-  ws.onclose = () => {
+  ws.onopen = () => envoyer(premierMessage)
+  ws.onmessage = (e) => {
+    traiter(e.data)
+    ecrire(CLE_JETON, etat.jeton)   // le tiroir suit l'état
+  }
+  ws.onclose = () => { 
     ws = null
     etat.ecran = 'connexion'
     etat.erreur = 'Connexion au serveur perdue'
   }
+}
+
+export function seConnecter(pseudo) {
+  etat.erreur = ''
+  etat.pseudo = pseudo
+  ecrire(CLE_PSEUDO, pseudo)
+  if (ws !== null && ws.readyState === WebSocket.OPEN) {
+    envoyer(`NOM ${pseudo}`)
+    return
+  }
+  ouvrir(`NOM ${pseudo}`)
+}
+
+// Appelée au chargement de la page : y a-t-il une partie à reprendre ?
+export function reprendre() {
+  const jeton = lire(CLE_JETON)
+  if (jeton === null) {
+    return                          // rien à reprendre : écran de connexion normal
+  }
+  etat.pseudo = lire(CLE_PSEUDO) ?? ''
+  ouvrir(`RETOUR ${jeton}`)
 }
 
 export function jouerCarte(valeur) {
@@ -48,5 +84,5 @@ export function envoyerChat(texte) {
 
 export function rejouer() {
   envoyer('REJOUER')
-  etat.pretARejouer = false
+  etat.pretARejouer = true
 }

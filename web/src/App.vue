@@ -3,6 +3,10 @@ import { etat } from './etat.js'
 import EcranConnexion from './components/EcranConnexion.vue'
 import EcranHall from './components/EcranHall.vue';
 import EcranPlateau from './components/EcranPlateau.vue';
+import { onMounted } from 'vue'
+import { reprendre } from './connexion.js'
+
+onMounted(reprendre)
 </script>
 
 <template>
