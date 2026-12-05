@@ -20,6 +20,9 @@ export const etat = reactive({
   quiChoisit: -1,            // -1 : personne ne choisit
   finDelai: 0,               // instant (en ms) où le délai expire ; 0 = aucun délai
   jeton: null,
+  historique: [],
+  manche: 1,
+  tour: 0,
 })
 
 function reinitialiserPartie() {
@@ -27,6 +30,9 @@ function reinitialiserPartie() {
   etat.doisChoisirSerie = false
   etat.quiChoisit = -1
   etat.finDelai = 0
+  etat.historique = []
+  etat.manche = 1
+  etat.tour = 0
 }
 
 // Équivalent d'EtatClient.traiter()
@@ -76,6 +82,11 @@ export function traiter(ligne) {
     case 'A_TOI_DE_JOUER':
       etat.monTour = true
       etat.quiChoisit = -1         // plus personne ne choisit
+      etat.tour++
+      if (etat.tour === 1) {
+        ajouterHistorique(`--- Manche ${etat.manche} ---`)
+      }
+      ajouterHistorique(`· Tour ${etat.tour} ·`)
       break
     case 'CHOISIS_SERIE':
       etat.doisChoisirSerie = true
@@ -85,19 +96,34 @@ export function traiter(ligne) {
       etat.quiChoisit = decoderValeurs(d)[0]
       break
     case 'RAMASSE': {
-      const [qui] = decoderValeurs(d)       // "1 5" → qui = 1
+      const [qui, nbTetes] = decoderValeurs(d)       // "1 5" → qui = 1
+      ajouterHistorique(`${nom(qui)} ramasse ${nbTetes} 🐮`)
       if (qui === etat.maPosition) {
         etat.doisChoisirSerie = false       // c'est moi qui ai ramassé : choix terminé
       }
       break
     }
     case 'POSE': {
-      const [qui] = decoderValeurs(d)
+      const [qui, valeur] = decoderValeurs(d)
+      ajouterHistorique(`${nom(qui)} pose ${valeur}`)
       if (qui === etat.maPosition) {
         etat.monTour = false   // ma carte est posée (même si c'est le minuteur qui l'a jouée)
       }
       break
     }
+
+    case 'CHAT': {
+      // d = "0 salut depuis le navigateur"
+      const qui = Number(commande(d))      // astuce : commande() coupe au 1er espace…
+      const texte = donnees(d)             // … et donnees() donne tout le reste
+      ajouterHistorique(`💬 ${nom(qui)} : ${texte}`)
+      break
+    }
+
+    case 'FIN_MANCHE':
+      etat.manche++
+      etat.tour = 0                        // le prochain A_TOI_DE_JOUER sera le tour 1
+      break
     case 'DELAI':
       etat.finDelai = Date.now() + decoderValeurs(d)[0] * 1000
       break
@@ -109,5 +135,19 @@ export function traiter(ligne) {
       break
     default:
       console.log('non géré :', ligne)      // FIN_MANCHE, CHAT… arrivent à la 5.5
+  }
+}
+
+const TAILLE_MAX_HISTORIQUE = 200
+
+// Nom d'un joueur d'après sa position (au cas où JOUEURS ne serait pas encore arrivé)
+function nom(position) {
+  return etat.noms[position] ?? `Joueur ${position}`     // ?? : « sinon, utilise ceci »
+}
+
+function ajouterHistorique(ligne) {
+  etat.historique.push(ligne)
+  if (etat.historique.length > TAILLE_MAX_HISTORIQUE) {
+    etat.historique.shift()            // retire la plus ancienne (le début du tableau)
   }
 }

@@ -3,6 +3,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import { etat } from '../etat.js'
 import { jouerCarte, choisirSerie, envoyer } from '../connexion.js'
 import CarteJeu from './CarteJeu.vue'
+import HistoriqueChat from './HistoriqueChat.vue'
 
 // --- Le compte à rebours ---
 // « maintenant » est mis à jour 4 fois par seconde : tout ce qui en dépend se recalcule
@@ -56,6 +57,7 @@ const consigne = computed(() => {
   <CarteJeu v-for="v in etat.main" :key="v" :valeur="v"
             :cliquable="etat.monTour" @choisie="jouerCarte" />
 
+  <HistoriqueChat />
   <p v-if="etat.erreur" class="erreur">{{ etat.erreur }}</p>
   <button @click="envoyer('QUITTER')">Quitter le salon</button>
 </template>

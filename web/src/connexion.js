@@ -41,3 +41,7 @@ export function choisirSerie(numero) {
   envoyer(`SERIE ${numero}`)               // la commande s'appelle SERIE, avec le numéro (0 à 3)
   etat.doisChoisirSerie = false
 }
+
+export function envoyerChat(texte) {
+  envoyer(`CHAT ${texte}`)
+}

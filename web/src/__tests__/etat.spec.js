@@ -62,4 +62,31 @@ describe('etat', () => {
     expect(restant).toBeGreaterThan(29000)         // un peu moins de 30 s (le test prend du temps)
     expect(restant).toBeLessThanOrEqual(30000)     // pas plus de 30 s
   })
+
+  it('ajoute les poses et les ramassages à l\'historique', () => {
+    traiter('JOUEURS fredo;alice')
+    traiter('POSE 1 42')
+    traiter('RAMASSE 0 9')
+    expect(etat.historique).toEqual(['alice pose 42', 'fredo ramasse 9 🐮'])
+  })
+
+  it('décode un message de chat avec des espaces', () => {
+    traiter('JOUEURS fredo;alice')
+    traiter('CHAT 1 salut tout le monde')
+    expect(etat.historique).toEqual(['💬 alice : salut tout le monde'])
+  })
+
+  it('numérote les tours et les manches', () => {
+    traiter('A_TOI_DE_JOUER')
+    traiter('A_TOI_DE_JOUER')
+    traiter('FIN_MANCHE')
+    traiter('A_TOI_DE_JOUER')
+    expect(etat.historique).toEqual([
+      '--- Manche 1 ---',
+      '· Tour 1 ·',
+      '· Tour 2 ·',
+      '--- Manche 2 ---',
+      '· Tour 1 ·',
+    ])
+  })
 })
