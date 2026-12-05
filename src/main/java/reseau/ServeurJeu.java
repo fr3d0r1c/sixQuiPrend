@@ -14,7 +14,8 @@ public class ServeurJeu {
     private int prochainId = 1;
 
     private static final int MAX_SALONS = 5;
-    private static final int MAX_CONNEXIONS = 20;
+    public static  final int MAX_CONNEXIONS = 20;
+    private static final int PORT_WEB = 5556;
 
     public static void main(String[] args) throws IOException {
         new ServeurJeu().demarrer();
@@ -23,6 +24,7 @@ public class ServeurJeu {
     private void demarrer() throws IOException {
         try (ServerSocket serveur = new ServerSocket(PORT)) {
             System.out.println("Serveur de jeu sur le port " + PORT);
+            new ServeurWebSocket(PORT_WEB, this).start();
             while (true) {
                 Socket socket = serveur.accept();
                 CanalTcp canal = new CanalTcp(socket);
