@@ -11,15 +11,23 @@ Ce projet a été réalisé dans le cadre du cours de programmation orientée ob
 - La **V1** correspond à la version rendue pour le TP : le jeu complet en console.
 - La **V2** ajoute quatre niveaux de bots avec un benchmark, une **interface graphique JavaFX** animée, et un **mode multijoueur en ligne** (client-serveur en TCP, jouable entre plusieurs PC).
 - La **V3** ajoute un bot **EXPERT** qui simule la suite de la manche (méthode de Monte-Carlo), des **options de partie** (seuil de fin, variante tactique, niveau des bots en ligne), du **confort de jeu** (historique, glisser-déposer, sons), des **statistiques sauvegardées** d'une partie à l'autre, et un **jeu en ligne complet** : chat, délai de jeu avec compte à rebours, et bouton « Rejouer » sans relancer le serveur.
+- La **V4** industrialise le projet : construction avec **Maven**, tests **JUnit** lancés par une **intégration continue**, **salons** pour plusieurs parties en même temps, **reconnexion** après une coupure, serveur **hébergé avec Docker** sur un homelab, **sécurisé**, et ouvert à Internet avec Tailscale Funnel.
+- La **V5** ajoute un **client web en Vue.js** : on joue depuis un simple navigateur, sur ordinateur ou sur téléphone, sans rien installer, contre les mêmes joueurs que le client JavaFX. Le site a **deux thèmes** (clair et cyberpunk), un écran des **règles**, un **classement en direct**, et il est publié en **HTTPS**.
 
 <!-- Capture d'écran : enregistre une image de partie dans docs/partie-en-ligne.png -->
 ![Une partie en ligne](docs/partie-en-ligne.png)
+
+<!-- Capture d'écran du client web : enregistre une image dans docs/client-web.png, puis retire les marques de commentaire de la ligne suivante -->
+<!-- ![Le client web, thème clair et thème cyberpunk](docs/client-web.png) -->
+
+**Jouer tout de suite, depuis un navigateur :** <https://homelab.tailef9dea.ts.net:10000>
 
 ## Prérequis
 
 - Un **JDK 27** : le `pom.xml` compile pour Java 27 (`maven.compiler.release`).
 - **Apache Maven** (3.9 ou plus récent), avec son dossier `bin` dans le `PATH`. `mvn -v` doit répondre et afficher le bon JDK.
 - **Rien d'autre à installer pour JavaFX** : Maven télécharge tout seul les modules `javafx-controls` et `javafx-media` (pour les sons) dans sa version 27, au premier lancement.
+- **Pour le client web seulement** : **Node.js** (22.18 ou plus, ou 24.12 ou plus, comme le demande `web/package.json`). Le projet est développé, testé et construit avec **Node 26**. Pour **jouer**, il ne faut rien : un navigateur suffit.
 
 ## Lancer le projet
 
@@ -42,6 +50,17 @@ Le projet est construit avec **Maven**. Toutes les commandes se tapent à la rac
 - `lancer.bat` passe aussi la console Windows en UTF-8 (`chcp 65001`), pour que les accents et les emojis du chat s'affichent correctement dans le terminal du serveur et du client texte.
 - `lancer.bat` ne contient plus aucune logique de compilation : chaque cible appelle une seule commande Maven, en mode silencieux (`-q`). Sans argument, il affiche la liste des cibles.
 
+**Le client web** se lance depuis le dossier `web/`, avec **npm** :
+
+| Ce qu'on lance | Commande (dans `web/`) |
+| --- | --- |
+| installer les dépendances (la première fois, puis après chaque modification de `package.json`) | `npm install` |
+| le site en mode développement, rechargé à chaque modification : <http://localhost:5173> | `npm run dev` |
+| les tests unitaires (Vitest) | `npm run test:unit -- --run` |
+| la version de production, dans `web/dist/` | `npm run build` |
+
+Le serveur Java doit tourner à côté (`.\lancer.bat serveur`). En développement, le site le cherche à l'adresse écrite dans **`web/.env.development`** (`VITE_WS_URL=ws://localhost:5556`). Pour viser un autre serveur sans modifier ce fichier, par exemple celui du homelab, on crée à côté un **`web/.env.development.local`** : ses valeurs ont la priorité, et il n'est jamais commité (`*.local` est dans le `.gitignore`). Vite ne relit ces fichiers qu'au démarrage : il faut relancer `npm run dev` après les avoir modifiés.
+
 ## Le jeu graphique (JavaFX)
 
 - **Écran d'accueil** : choix du nombre de bots (1 à 9), de leur niveau, du seuil de fin de partie, de la variante tactique et des sons. Les réglages sont conservés quand on revient à l'accueil pour rejouer. L'accueil affiche aussi les **statistiques** des parties précédentes (voir [Les statistiques](#les-statistiques)).
@@ -52,6 +71,66 @@ Le projet est construit avec **Maven**. Toutes les commandes se tapent à la rac
 - **L'historique** : un panneau sous les scores liste chaque pose et chaque ramassage (« Bot 2 pose 47 », « Moi ramasse 5 🐮 »), avec des séparateurs de manches et de tours. Il garde les 50 dernières lignes, ce qui permet de vérifier après coup ce qui s'est passé pendant une animation.
 - **Les sons** : un son quand une carte est posée, un autre pour un ramassage. Ils se coupent depuis l'accueil, et un fichier son manquant n'empêche pas de jouer (le jeu affiche simplement « Son introuvable » dans le terminal).
 - **La fin de partie** : un écran affiche le classement, avec un bouton pour revenir à l'accueil et un bouton pour quitter.
+
+## Le client web (navigateur)
+
+Le client web joue **en ligne uniquement** : il se connecte au même serveur que le client JavaFX, et les deux peuvent se retrouver **dans le même salon**. Il est écrit en **Vue 3** (Composition API, `<script setup>`), construit avec **Vite**, et testé avec **Vitest**.
+
+### Les écrans
+
+- **La connexion** : une accroche (un éventail de cartes, les atouts du jeu) et le choix du pseudo. Les erreurs du serveur (« Nom déjà pris »…) s'affichent dans le formulaire, sans effacer ce qui a été tapé.
+- **Le hall** : trois grosses actions (**Partie rapide** contre 3 bots de niveau Moyen, **Entre amis** qui descend jusqu'au formulaire de création, **Nouveau ici ?** qui ouvre les règles), la liste des salons mise à jour en direct (sièges occupés, « En attente » ou « Partie en cours », bouton grisé « Complet »), et la création d'un salon. Les compteurs d'humains et de bots sont bornés, et le bouton « Créer » reste grisé tant que la table n'est pas valide, avec les **mêmes règles que le serveur** (au moins 1 humain, 2 à 10 joueurs) : le serveur revérifie de toute façon.
+- **Le plateau** : les quatre séries sur un tapis, avec les emplacements vides et la 6e place signalée en rouge, le nombre de têtes de chaque série, la consigne (« À toi de jouer ! », « Ta carte est trop petite : choisis la série à ramasser »…), le compte à rebours avec sa jauge (rouge sous 5 secondes), la main, l'historique et le chat.
+- **Le classement en direct** : à chaque message `SCORES`, les joueurs sont reclassés selon leurs têtes **déjà comptées et celles de la manche en cours**. Les ex aequo partagent leur rang, et une flèche (▲ +1, ▼ -2) montre qui vient de gagner ou de perdre des places. Les flèches ne changent que lorsqu'un rang change vraiment.
+- **La fin de partie** : une fenêtre par-dessus le plateau, avec le classement final, des barres proportionnelles aux têtes, « Victoire ! », « Alice gagne ! » ou « Égalité ! », et les boutons **Rejouer** et **Retour au hall**.
+- **Les règles** : une fenêtre accessible de partout (bouton « Règles » de l'en-tête), avec un exemple de carte pour chaque nombre de têtes. Elle s'ouvre **par-dessus** l'écran en cours : en pleine partie, le plateau continue de vivre derrière, et l'arrivée d'un message du serveur ne la ferme pas. Elle se ferme avec le bouton, la touche Échap ou un clic à côté.
+
+### Deux thèmes
+
+| | Clair | Cyberpunk |
+| --- | --- | --- |
+| Ambiance | jeu de société, couleurs vives, gros contours et ombres franches | fond sombre quadrillé, néons, angles droits |
+| Polices | Fredoka, Nunito | Orbitron, Rajdhani, JetBrains Mono |
+| Cartes | fond coloré, numéro dans une pastille, têtes de bœuf dessinées | fond noir, bordure et halo néon, têtes en losanges |
+| Fin de partie | un podium à trois marches | un titre « glitch » et des barres néon |
+
+- **La couleur d'une carte dépend de son nombre de têtes** (1, 2, 3, 5 ou 7), dans les deux thèmes : on repère d'un coup d'œil les cartes dangereuses.
+- **Tout passe par des variables CSS.** Le thème choisi est écrit sur la balise `<html>` (`data-theme="clair"` ou `"cyber"`), et chaque thème définit les mêmes variables (`--fond`, `--accent`, `--carte-5`…). Les composants n'utilisent que ces variables : changer de thème ne recharge rien.
+- **Le choix est mémorisé** dans le `localStorage` du navigateur. À la première visite, le site suit le réglage clair ou sombre du système (`prefers-color-scheme`). Une valeur stockée est toujours vérifiée avant d'être utilisée : une valeur inconnue (modifiée à la main, ou d'une ancienne version) fait revenir au thème clair.
+- **Les polices sont hébergées avec le site** (paquets Fontsource), et non chargées depuis Google Fonts : le navigateur des joueurs n'envoie aucune requête à un service tiers.
+
+### Sur téléphone
+
+La même page s'adapte à l'écran, sans version séparée. Sous 600 pixels de large (`@media (max-width: 600px)`) : l'en-tête et le formulaire se resserrent, les cartes de l'éventail se chevauchent, chaque série tient sur **une seule ligne** de 6 places avec des cartes réduites, et **la main reste collée en bas de l'écran** (`position: sticky`) et défile horizontalement. Deux pièges rencontrés en route :
+
+- un élément flex ne devient jamais plus étroit que son contenu, sauf avec `min-width: 0` : sans cette ligne, l'éventail de l'écran de connexion faisait déborder toute la page ;
+- dans une rangée qui défile, les éléments flex **rétrécissent** avant que le défilement ne se déclenche : les cartes ont donc `flex-shrink: 0`.
+
+### La reprise après un rechargement
+
+Le jeton de reconnexion et le pseudo sont gardés dans le **`sessionStorage`** de l'onglet. Après un rechargement de la page (F5), une mise en veille du téléphone ou une coupure, le site envoie `RETOUR <jeton>` au lieu de `NOM`, et le joueur retrouve sa place. Le `sessionStorage` est propre à chaque onglet : deux onglets peuvent jouer l'un contre l'autre sur le même navigateur. Si la reprise échoue (par exemple parce que le serveur a redémarré entre-temps), le jeton périmé est oublié et le joueur arrive simplement sur l'écran de connexion, **sans message d'erreur** : il n'a rien fait de mal.
+
+### L'organisation du code
+
+```text
+web/src/
+├── protocole.js      le découpage des messages (commande, données) et le décodage de chaque format (séries, scores, salons…)
+├── etat.js           l'état de la partie vu par le client (un objet reactive), et traiter(ligne) qui l'applique message par message
+├── connexion.js      la WebSocket : ouverture, envoi, reprise avec le jeton, et l'adresse du serveur
+├── classement.js     les rangs (ex aequo compris) et les mouvements du classement en direct
+├── cartes.js         le nombre de têtes d'une carte
+├── theme.js          le thème choisi, sa validation et sa mémorisation
+├── styles/themes.css les variables des deux thèmes
+├── App.vue           l'en-tête, et l'écran à afficher selon etat.ecran
+└── components/       EcranConnexion, EcranHall, EcranPlateau, CarteJeu, ClassementDirect, HistoriqueChat, FinPartie, EcranRegles, BoutonTheme
+```
+
+- **Le même découpage que le client JavaFX.** `etat.js` joue le rôle d'`EtatClient` : il ne connaît que ce que le serveur lui a envoyé, et les composants se contentent de l'afficher. Comme l'état est **réactif**, chaque message reçu met à jour l'écran tout seul. `protocole.js`, `etat.js`, `classement.js`, `cartes.js` et `theme.js` ne dépendent d'aucun composant : ils se testent sans navigateur.
+- **Le serveur décide, ici aussi.** Le site envoie des demandes (`CARTE 42`, `SERIE 2`) et attend la réponse du serveur pour mettre à jour la main ou les séries.
+- **L'adresse du serveur.** En développement, elle vient de `VITE_WS_URL`. En production, la variable n'existe pas, et le site la **déduit de sa propre adresse** : une page ouverte en `https://exemple:10000` se connecte à `wss://exemple:10000/ws`. Le même site fonctionne donc derrière n'importe quelle adresse, sans être reconstruit. Le `wss` (WebSocket chiffrée) est obligatoire derrière une page en HTTPS : le navigateur refuse qu'une page chiffrée ouvre une connexion en clair.
+- **Le chat est affiché comme du texte**, jamais comme du HTML (pas de `v-html`) : un message qui contient `<script>` s'affiche tel quel, sans être exécuté.
+
+**Côté serveur, rien n'a été réécrit pour le web.** Avant la V5, `ClientJeu` lisait et écrivait directement dans un socket TCP. Il passe maintenant par une petite interface, `Canal` (`envoyer`, `fermer`, `adresse`), qui a deux implémentations : `CanalTcp` pour les clients JavaFX (port 5555) et `CanalWebSocket` pour les navigateurs (port 5556, avec la bibliothèque **Java-WebSocket**). Le hall, les salons, les règles, la reconnexion et les protections ne savent pas par quel chemin un joueur est arrivé : c'est le polymorphisme, une fois de plus, comme pour les bots.
 
 ## Les options de partie
 
@@ -100,6 +179,8 @@ Dans le code, `ResultatPartie` représente une partie (avec `versLigne()` et `de
 
 La partie démarre quand tous les humains attendus par le salon sont arrivés. Le serveur complète ensuite avec les bots (du niveau choisi à la création du salon) et enchaîne les manches tout seul.
 
+**Avec le client web**, on remplace l'étape 2 par `npm run dev` dans le dossier `web/`, puis on ouvre <http://localhost:5173> dans deux onglets. On peut aussi mélanger : un joueur dans le navigateur, un autre dans le client JavaFX.
+
 ### Jouer entre deux PC du réseau local
 
 Le serveur n'utilise aucune classe de JavaFX : il peut donc tourner sur une machine sans écran, par exemple un serveur Linux.
@@ -126,63 +207,122 @@ Les clients n'ouvrent que des connexions **sortantes** : il n'y a rien à ouvrir
 
 ### Héberger le serveur avec Docker
 
-Le serveur tourne en permanence sur un **homelab** (un PC sous Debian 13), dans un conteneur Docker, à côté d'autres applications. Il démarre tout seul avec la machine, et redémarre s'il plante.
+Le serveur et le site tournent en permanence sur un **homelab** (un PC sous Debian 13), dans **deux conteneurs** Docker, à côté d'autres applications. Ils démarrent tout seuls avec la machine, et redémarrent s'ils plantent.
+
+```text
+Navigateur ──► nginx (conteneur « web »)  ├─ /    → les fichiers du site (web/dist)
+                                           └─ /ws  → conteneur « serveur », port 5556 (WebSocket)
+Client JavaFX ───────────────────────────────────► conteneur « serveur », port 5555 (TCP)
+```
 
 **Déployer ou mettre à jour** (sur la machine serveur, dans le dossier du dépôt cloné) :
 
 ```bash
 git pull                       # récupérer la dernière version de main
-docker compose up -d --build   # reconstruire l'image et relancer le conteneur en arrière-plan
-docker compose logs -f         # suivre les logs (Ctrl+C quitte les logs, le serveur continue)
+docker compose up -d --build   # reconstruire les images et relancer les conteneurs en arrière-plan
+docker compose logs -f serveur # suivre les logs du serveur (Ctrl+C quitte les logs, le serveur continue)
 ```
 
-Il n'y a besoin ni de Java ni de Maven sur la machine serveur : seulement de Docker. Tout ce qu'il faut pour compiler est dans l'image.
+Il n'y a besoin ni de Java, ni de Maven, ni de Node sur la machine serveur : seulement de Docker. Tout ce qu'il faut pour compiler est dans les images.
 
-**Une image en deux étapes** (`Dockerfile`) :
+**L'image du serveur, en deux étapes** (`Dockerfile`) :
 
 ```text
 Étape « build »   : Maven + JDK 27   ──►  mvn compile  ──►  target/classes
-                                                              │ seules les classes compilées passent
-Étape finale       : JRE 27 seul      ◄──────────────────────┘  ──►  java -cp classes reseau.ServeurJeu
+                                     ──►  mvn dependency:copy-dependencies  ──►  target/lib (Java-WebSocket)
+                                                              │ seules les classes et les .jar passent
+Étape finale       : JRE 27 seul      ◄──────────────────────┘  ──►  java -cp "classes:lib/*" reseau.ServeurJeu
 ```
 
-- L'image finale ne contient **ni Maven, ni le JDK complet, ni les dépendances téléchargées, ni le code source** : seulement Java et les classes compilées. Elle est plus légère, et plus sûre : moins d'outils à l'intérieur, c'est moins de choses qu'un attaquant pourrait utiliser. Le serveur n'utilise aucune bibliothèque (ni JavaFX, ni JUnit), donc il n'y a même pas besoin de fabriquer un `.jar`.
+- L'image finale ne contient **ni Maven, ni le JDK complet, ni le code source** : seulement Java, les classes compilées, et les `.jar` dont le serveur a besoin pour tourner. Elle est plus légère, et plus sûre : moins d'outils à l'intérieur, c'est moins de choses qu'un attaquant pourrait utiliser.
+- **Seulement les bibliothèques utiles.** Depuis la V5, le serveur utilise **Java-WebSocket**, qui n'est pas dans `target/classes` : sans copie de ses `.jar`, le conteneur s'arrêtait au démarrage avec `NoClassDefFoundError`. `copy-dependencies` les copie dans `target/lib`, avec `-DincludeScope=runtime` (pas de JUnit) et `-DexcludeGroupIds=org.openjfx` (pas de JavaFX : un serveur n'a pas d'écran). Dans le classpath `classes:lib/*`, le séparateur est `:` parce que l'image tourne sous Linux, et c'est Java lui-même qui comprend le `*` (« tous les `.jar` de ce dossier »).
 - **Le `pom.xml` est copié avant le code.** Docker garde chaque instruction en cache, couche par couche. Quand seul le code Java change, l'étape qui télécharge les dépendances (`mvn dependency:go-offline`) est réutilisée telle quelle : une reconstruction passe de **111 secondes à 20 secondes**.
 - **Le serveur ne tourne pas en `root`** : il est lancé par un utilisateur système sans droits, `joueur`. Si une faille permettait un jour de prendre le contrôle du processus Java, l'attaquant n'aurait presque aucun droit dans le conteneur.
 - **`-Dstdout.encoding=UTF-8`** : un conteneur n'a pas de langue configurée, et sans cette option les accents des logs (« Salon 1 créé ») deviendraient des `?`. C'est le même problème que le `chcp 65001` de la console Windows.
-- Le fichier **`.dockerignore`** exclut ce que Docker n'a pas besoin de recevoir (`target/`, `.git/`, les anciens `.class`, les PDF du sujet…) : le contexte de construction ne pèse que quelques dizaines de kilo-octets.
+- Le fichier **`.dockerignore`** exclut ce que Docker n'a pas besoin de recevoir (`target/`, `.git/`, les anciens `.class`, les PDF du sujet, `web/node_modules/`…) : le contexte de construction ne pèse que quelques dizaines de kilo-octets.
+
+**L'image du site, en deux étapes elle aussi** (`web/Dockerfile`) :
+
+```text
+Étape « build »   : Node 26   ──►  npm ci  ──►  npm run build  ──►  dist/ (HTML, CSS, JavaScript, polices)
+                                                                     │ seuls les fichiers construits passent
+Étape finale       : nginx     ◄─────────────────────────────────────┘  + web/nginx.conf
+```
+
+- **`npm ci`** et non `npm install` : il installe **exactement** les versions de `package-lock.json`, et échoue si elles ne correspondent pas à `package.json`. Une construction automatique ne doit jamais avoir de surprise de version.
+- Node et ses centaines de mégaoctets de `node_modules` ne servent qu'à construire : l'image finale, c'est nginx (95 Mo) **plus environ 1 Mo** pour tout le site.
+- Comme pour Maven, `package.json` et `package-lock.json` sont copiés **avant** le reste du code : quand seul le code Vue change, l'installation des dépendances est reprise du cache.
+- `web/.dockerignore` exclut `node_modules/`, `dist/` et les fichiers `.env*.local` : la copie locale de Windows ne doit jamais écraser celle installée dans l'image Linux, et un réglage personnel ne doit pas partir dans l'image.
+
+**nginx sert le site et relaie la WebSocket** (`web/nginx.conf`) :
+
+```nginx
+location /ws {
+    proxy_pass http://serveur:5556;              # « serveur » : le nom du service dans compose.yaml
+    proxy_http_version 1.1;
+    proxy_set_header Upgrade $http_upgrade;      # recopie l'en-tête « Upgrade: websocket » reçu du navigateur
+    proxy_set_header Connection "upgrade";
+    proxy_read_timeout 1h;                       # 60 s par défaut : une partie calme serait coupée
+}
+```
+
+- **Le nom du service comme adresse.** Les conteneurs d'un même `compose.yaml` partagent un réseau privé, où chaque service est joignable par son nom : pas besoin de connaître une adresse IP.
+- **Une WebSocket commence comme une requête HTTP**, qui demande à changer de protocole (`Upgrade: websocket`, réponse `101 Switching Protocols`). Par défaut, nginx ne transmet pas ces en-têtes : sans les deux lignes `proxy_set_header`, la connexion serait restée du HTTP ordinaire.
+- Pour le navigateur, le site et la WebSocket viennent de **la même adresse**, ce qui permet au site de déduire l'adresse du serveur de la sienne (voir « Le client web »).
 
 **Le lancement** (`compose.yaml`) :
 
-| Réglage | Valeur | Pourquoi |
-| --- | --- | --- |
-| `ports` | `"5555:5555"` | port de la machine : port du conteneur. Le côté conteneur est fixé par le code (`ServeurJeu.PORT`), et les clients se connectent sur 5555 |
-| `restart` | `unless-stopped` | le conteneur redémarre s'il plante ou si la machine redémarre, sauf si on l'a arrêté soi-même |
-| `logging` | `json-file`, `max-size: 10m`, `max-file: 3` | par défaut, Docker garde **tous** les logs d'un conteneur, sans limite de taille, et ils finiraient par remplir le disque de toutes les applications du homelab. Avec cette rotation, ils ne dépassent jamais 30 Mo |
+| Service | Réglage | Valeur | Pourquoi |
+| --- | --- | --- | --- |
+| `serveur` | `ports` | `"5555:5555"` | les clients JavaFX. Le côté conteneur est fixé par le code (`ServeurJeu.PORT`) |
+| `serveur` | (aucun) | port 5556 **non publié** | seul nginx joint la WebSocket, par le réseau interne de Docker. `docker compose ps` affiche `5556/tcp`, sans flèche : le port existe, mais il n'est pas joignable depuis l'extérieur |
+| `web` | `ports` | `"127.0.0.1:8090:80"` | nginx n'est joignable **que depuis le homelab lui-même**, c'est-à-dire par Caddy et par Tailscale, qui ajoutent le HTTPS. Personne sur le réseau local ne peut le joindre en clair |
+| `web` | `depends_on` | `serveur` | le serveur démarre avant le site |
+| les deux | `restart` | `unless-stopped` | le conteneur redémarre s'il plante ou si la machine redémarre, sauf si on l'a arrêté soi-même |
+| `serveur` | `logging` | `json-file`, `max-size: 10m`, `max-file: 3` | par défaut, Docker garde **tous** les logs d'un conteneur, sans limite de taille, et ils finiraient par remplir le disque de toutes les applications du homelab. Avec cette rotation, ils ne dépassent jamais 30 Mo |
 
-**Journaliser les événements, pas le trafic.** Jusqu'à la V4, le serveur affichait chaque message envoyé aux joueurs : pratique pour déboguer, mais des centaines de lignes par partie. Les logs racontent maintenant seulement **ce qui se passe** : un salon créé ou fermé, un joueur parti ou revenu, une erreur.
+**Une seule porte d'entrée par usage.** Les navigateurs passent tous par nginx, et nginx n'est lui-même joignable qu'à travers une couche HTTPS. Moins on ouvre de ports, moins il y a de surface à défendre.
+
+**Journaliser les événements, pas le trafic.** Jusqu'à la V4, le serveur affichait chaque message envoyé aux joueurs : pratique pour déboguer, mais des centaines de lignes par partie. Les logs racontent maintenant seulement **ce qui se passe** : un salon créé ou fermé, un joueur parti ou revenu, une erreur. Une ligne de débogage oubliée dans `Salon.diffuser()` écrivait pourtant encore chaque message diffusé, **chat compris** : les conversations des joueurs finissaient dans les logs du homelab. Elle a été retirée avant l'ouverture du site à Internet (5.7).
 
 **D'où vient le code.** GitHub reste la source unique du projet (la CI, le badge). Sur le homelab, un **Forgejo** (une forge Git auto-hébergée) en garde un **miroir**, qui se synchronise tout seul, et c'est depuis ce miroir que le homelab récupère le code. Le serveur suit toujours la branche `main`, c'est-à-dire du code mergé et vérifié par la CI.
 
 **Ce que le premier déploiement a appris.** La première construction Docker a échoué : `cannot find symbol: class Salon`. Le fichier `Salon.java` avait disparu du disque, et un commit fait avec `git add -A` avait **enregistré sa suppression** sans que personne ne la remarque : `git add -A` ajoute les nouveaux fichiers, mais aussi les suppressions. Sur le PC de développement, rien ne le signalait ; seule une machine qui repart **uniquement de ce qui est dans Git** (la CI ou Docker) pouvait le révéler. Le fichier a été restauré depuis l'historique de Git. Depuis, un coup d'œil à `git status` avant chaque commit repère les lignes `deleted:`.
 
+**Ce que le déploiement de la V5 a appris.**
+
+- **Windows ne distingue pas les majuscules dans les noms de fichiers, Linux si.** Le fichier du site s'appelait `DockerFile` : il fonctionnait sur le PC, mais Docker, sur le homelab, cherchait `Dockerfile` et ne le trouvait pas. Pour corriger un tel nom, il faut passer par `git mv`, puisque Windows ne voit pas la différence et Git risque de ne pas la voir non plus.
+- **Certains bugs n'apparaissent qu'avec un serveur qui tourne longtemps.** Sur le PC, le serveur est relancé à chaque essai. Sur le homelab, un salon « Partie en cours, 3/3 joueurs » est resté affiché alors que plus personne n'était connecté (voir « Le hall et les salons »).
+- **Un programme déjà lancé ne voit pas le nouveau code.** Après une correction, un test qui échoue encore peut simplement venir d'un serveur qui tourne depuis avant la modification : il faut le relancer avant de conclure.
+
 ### Jouer depuis Internet (Tailscale Funnel)
 
-Le serveur du homelab est aussi ouvert **à tout Internet**, sans que les joueurs aient besoin d'installer Tailscale, sans ouvrir aucun port sur la box et sans révéler l'adresse IP du domicile. C'est le rôle de **Tailscale Funnel**.
+Le jeu du homelab est aussi ouvert **à tout Internet**, sans que les joueurs aient besoin d'installer Tailscale, sans ouvrir aucun port sur la box et sans révéler l'adresse IP du domicile. C'est le rôle de **Tailscale Funnel**. Deux portes sont ouvertes, une par type de client, et **rien d'autre** du homelab (la forge Git, l'administration du DNS, les autres projets) n'est joignable depuis Internet.
+
+| Client | Adresse publique | Funnel transmet à |
+| --- | --- | --- |
+| navigateur | `https://homelab.tailef9dea.ts.net:10000` | nginx (`http://127.0.0.1:8090`), qui sert le site et relaie `/ws` |
+| client JavaFX | `homelab.tailef9dea.ts.net:8443`, case TLS cochée | le serveur (`tcp://localhost:5555`) |
 
 ```text
-Joueur (n'importe où)          Relais Funnel de Tailscale              Homelab
-client Java ──TLS──► homelab.tailef9dea.ts.net:8443 ──► tunnel chiffré ──► tailscaled déchiffre
-                                                                            ──► localhost:5555 ──► conteneur
+Joueur (n'importe où)              Relais Funnel de Tailscale                   Homelab
+navigateur  ──HTTPS / WSS──► homelab.tailef9dea.ts.net:10000 ──► tunnel chiffré ──► tailscaled ──► nginx ──► serveur
+client Java ──TLS──────────► homelab.tailef9dea.ts.net:8443  ──► tunnel chiffré ──► tailscaled ──► localhost:5555
 ```
 
-**Côté homelab**, une seule commande, qui reste active après un redémarrage :
+**Côté homelab**, une commande par porte, qui reste active après un redémarrage :
 
 ```bash
-sudo tailscale funnel --bg --tls-terminated-tcp=8443 tcp://localhost:5555
+sudo tailscale funnel --bg --https=10000 http://127.0.0.1:8090                 # le site
+sudo tailscale funnel --bg --tls-terminated-tcp=8443 tcp://localhost:5555      # le client JavaFX
+tailscale funnel status                                                         # vérifier les deux publications
 ```
 
-C'est `tailscaled` qui termine le TLS, avec un **vrai certificat** au nom du homelab, obtenu et renouvelé automatiquement. **Le serveur Java n'a pas changé** : il reçoit toujours du texte en clair sur le port 5555. Le port public est 8443, parce que Funnel n'accepte que 443, 8443 ou 10000, et que le 443 est déjà utilisé par le serveur web du homelab.
+Pour refermer une porte : `sudo tailscale funnel --https=10000 off`, ou `sudo tailscale funnel --tls-terminated-tcp=8443 off`.
+
+C'est `tailscaled` qui termine le TLS, avec un **vrai certificat** au nom du homelab, obtenu et renouvelé automatiquement : aucun navigateur n'affiche d'alerte. **Le serveur Java n'a pas changé** : il reçoit toujours du texte en clair, sur le port 5555 ou par nginx. Funnel n'accepte que trois ports publics : 443, 8443 et 10000. Le 443 de l'adresse Tailscale du homelab est déjà celui de **Caddy**, le serveur web qui sert tous les sites internes du homelab ; le JavaFX a pris le 8443 en V4, et le site a donc le 10000. Grâce à `location.host`, qui garde le port, le site se connecte tout seul à `wss://homelab.tailef9dea.ts.net:10000/ws`.
+
+**Pour le propriétaire du homelab**, le site est aussi servi par Caddy à l'adresse interne `https://sixquiprend.homelab.internal`, avec un certificat de l'autorité interne de Caddy (`tls internal`) : elle n'est joignable qu'à travers Tailscale, depuis les appareils qui font confiance à cette autorité. Caddy relaie les WebSockets tout seul, sans configuration particulière. Les deux adresses mènent au **même serveur** : un joueur sur l'adresse publique et un joueur sur l'adresse interne peuvent jouer dans le même salon.
 
 **Côté joueur**, on coche la case **« Connexion sécurisée (TLS) »** sur l'écran de connexion, et on tape `homelab.tailef9dea.ts.net`. Le champ d'adresse accepte `hote` ou `hote:port` ; sans port, le client prend **5555** en clair, ou **8443** en TLS (`AdresseServeur.PORT_DIRECT` et `PORT_TLS`). L'analyse de la saisie est faite par le `record` `AdresseServeur`, testé à part. La reconnexion automatique réutilise la même adresse, dans le même mode.
 
@@ -197,13 +337,13 @@ socket.startHandshake();                                  // la négociation tou
 
 **La preuve.** Se connecter en TLS à `100.114.54.57:8443` atteint le bon serveur, avec un certificat valide… mais établi pour le nom `homelab.tailef9dea.ts.net`, pas pour cette adresse IP. Le client refuse : « Connexion sécurisée impossible : (certificate_unknown) No subject alternative names matching IP address 100.114.54.57 found ». Une erreur de sécurité est attrapée à part (`SSLException`, avant `IOException`), pour que le joueur sache que le serveur répond mais que la connexion a été refusée par prudence, et non simplement qu'il est « injoignable ».
 
-**Tests réalisés :** une partie jouée à travers le Funnel, **avec Tailscale éteint** sur le PC du joueur (la preuve que l'accès est vraiment public) ; l'unicité des pseudos à travers Internet ; et le refus d'un certificat qui ne correspond pas au nom demandé.
+**Tests réalisés :** une partie jouée à travers le Funnel, **avec Tailscale éteint** sur le PC du joueur (la preuve que l'accès est vraiment public) ; l'unicité des pseudos à travers Internet ; et le refus d'un certificat qui ne correspond pas au nom demandé. Pour le site (5.7) : une partie complète jouée depuis un téléphone **en 4G, Tailscale éteint et Wi-Fi coupé**, contre un PC connecté à l'adresse interne, avec le cadenas et sans alerte de certificat.
 
 **Limites connues :**
 
 - À travers Funnel, toutes les connexions arrivent au serveur depuis `127.0.0.1`, puisque c'est `tailscaled` qui les transmet. Les protections de la 4.9 fonctionnent toujours, mais le log d'une expulsion ne donne plus la vraie adresse d'un client sans pseudo. Funnel peut transmettre l'adresse d'origine avec le *PROXY protocol*, que le serveur ne sait pas encore lire.
 - `AdresseServeur` découpe la saisie au **dernier** `:` : une adresse IPv6 (qui contient elle-même des `:`) serait mal interprétée. Les joueurs utilisent le nom en `.ts.net`, qui n'est pas concerné.
-- **Les connexions à moitié ouvertes.** Quand un client disparaît brutalement (réseau coupé net, sans fermeture propre), le serveur ne s'en rend compte que lorsqu'il essaie de lui écrire, ce qui peut prendre longtemps. En attendant, son pseudo reste « pris ». La solution habituelle est un **battement de cœur** (un `PING` régulier, et la coupure d'un client qui ne répond plus) : c'est une piste pour la V5, où les WebSockets ont ce mécanisme intégré.
+- **Les connexions à moitié ouvertes.** Quand un client disparaît brutalement (réseau coupé net, sans fermeture propre), le serveur ne s'en rend compte que lorsqu'il essaie de lui écrire, ce qui peut prendre longtemps. En attendant, son pseudo reste « pris ». La solution habituelle est un **battement de cœur** (un `PING` régulier, et la coupure d'un client qui ne répond plus). Les **WebSockets** l'ont dans leur norme, et Java-WebSocket l'applique déjà aux navigateurs : un ping régulier, et la coupure d'une connexion qui ne répond plus au bout d'environ une minute. Les clients **TCP** (JavaFX) ne l'ont toujours pas.
 
 ### Le hall et les salons
 
@@ -225,13 +365,22 @@ Connexion (adresse + pseudo) ──NOM──► HALL ──► Écran du hall : 
 - **Quitter un salon** est un départ **définitif** : un bot prend la place du joueur, sans réservation, et son jeton est détruit. Le joueur revient au hall avec son pseudo et peut rejoindre un autre salon.
 - **Un salon abandonné est supprimé** : quand plus aucun humain n'y est connecté et qu'aucune place n'est encore réservée. Si le dernier humain est parti en pleine partie, le salon attend la fin de sa réservation de 2 minutes, au cas où il revient.
 
+**Le salon fantôme (corrigé en 5.7).** Après une partie à trois, tous les joueurs avaient fermé leur fenêtre sur l'écran de fin. Le salon est pourtant resté dans la liste, « Partie en cours, 3/3 joueurs », pour toujours. L'enquête :
+
+1. les deux premiers joueurs partis avaient chacun une **réservation** de 2 minutes ;
+2. mais la vérification « ce salon est-il abandonné ? », 2 minutes plus tard, n'était programmée que si le joueur qui partait était le **dernier humain**, ce qui n'était pas leur cas ;
+3. le dernier joueur, lui, est parti sur l'écran de fin : pas de réservation, donc pas de vérification non plus. Et au moment de son départ, les réservations des deux autres étaient encore valables : le salon n'était pas abandonné ;
+4. quand ces réservations ont expiré, **plus personne ne revérifiait**.
+
+C'était grave : avec 5 salons au maximum, cinq parties terminées de cette façon suffisaient à empêcher tout le monde de créer un salon, jusqu'au redémarrage du serveur. La correction tient en un déplacement de ligne : **chaque réservation programme sa propre vérification**, à son expiration. Si d'autres humains sont encore là à ce moment-là, la vérification ne fait rien ; quand la dernière réservation expire, le salon est fermé. Testé en vrai : le salon disparaît de la liste 2 minutes après le départ du dernier joueur.
+
 **Côté serveur, le travail est partagé entre deux classes.** `ServeurJeu` est le **hall** : il accepte les connexions, gère les pseudos et la liste des salons, et transmet chaque message au salon du client. `Salon` fait tourner **une** partie : c'est presque tout l'ancien `ServeurJeu`, déplacé sans être réécrit. La migration s'est faite en deux temps : d'abord un **déménagement sans changement de comportement** (un seul salon créé au démarrage, et tout devait marcher comme avant), puis l'ajout du hall. Si quelque chose avait cassé à la première étape, on savait que c'était le déménagement.
 
 **Deux verrous, et une règle pour éviter l'interblocage.** Le hall et chaque salon ont leurs méthodes `synchronized`, donc deux verrous différents. Si un thread prenait le verrou du salon puis celui du hall pendant qu'un autre faisait l'inverse, chacun attendrait l'autre pour toujours, et le serveur se figerait sans aucune erreur. La règle : **toujours le hall d'abord, puis le salon, jamais l'inverse**. C'est donc toujours le hall qui décide de supprimer un salon. Quand le minuteur d'un salon vérifie, au bout des 2 minutes, si le salon est abandonné, il n'appelle pas une méthode du salon : il appelle `ServeurJeu.verifierAbandon(salon)`, qui prend le verrou du hall puis interroge le salon.
 
 **Pas de thread oublié.** Chaque salon a son propre minuteur (un `ScheduledExecutorService`, donc un thread). Le retirer de la liste ne l'arrête pas : à la suppression, `fermer()` appelle `minuteur.shutdown()`. Sans ça, chaque salon créé puis supprimé laisserait un thread inutile derrière lui.
 
-**Une limite connue.** Entre `REJOINDRE` et le début de la partie, le joueur attend dans l'écran du hall, avec le message « Salon 2 : en attente des autres joueurs… ». Une vraie salle d'attente, avec la liste des joueurs déjà arrivés et un bouton pour quitter, est prévue pour le client web de la V5.
+**Une limite connue.** Entre `REJOINDRE` et le début de la partie, le joueur attend dans l'écran du hall, avec le message « Salon 2 : en attente des autres joueurs… ». Le client web affiche déjà le plateau, avec la consigne « En attente des autres joueurs… » et le bouton « Quitter le salon ». Il ne montre pas encore la liste des joueurs déjà arrivés : le serveur n'envoie `JOUEURS` qu'au démarrage de la partie.
 
 ### Pendant la partie en ligne
 
@@ -249,7 +398,7 @@ Connexion (adresse + pseudo) ──NOM──► HALL ──► Écran du hall : 
 | Un joueur reste connecté mais ne joue plus | Au bout du délai (30 s pour une carte, 15 s pour une série), le serveur joue à sa place et la partie continue. |
 | Un joueur part pendant que les autres attendent de rejouer | Il est remplacé par un bot, et la nouvelle partie démarre dès que tous les joueurs restants ont cliqué sur « Rejouer ». |
 | Le dernier joueur humain est coupé en pleine partie | Le salon garde la partie **2 minutes**, au cas où le joueur revient. Si personne n'est revenu, le salon est **supprimé** : son minuteur s'arrête, et il disparaît de la liste du hall. Sans ça, les bots continuaient à jouer seuls, un tour toutes les 30 secondes, pour toujours. |
-| Le dernier joueur humain quitte le salon (`QUITTER`), ou part sur l'écran de fin ou avant le début de la partie | Il n'y a rien à reprendre : le salon est supprimé tout de suite. |
+| Le dernier joueur humain quitte le salon (`QUITTER`), ou part sur l'écran de fin ou avant le début de la partie | Il n'y a rien à reprendre pour lui. Le salon est supprimé tout de suite, ou dès que les réservations des joueurs partis avant lui ont expiré (voir « Le salon fantôme »). |
 | Le processus du serveur plante | Docker le relance automatiquement (`restart: unless-stopped`). Les parties en cours sont perdues, mais le serveur est de nouveau disponible en quelques secondes. |
 | Le serveur s'arrête | Le client désactive les clics et essaie de se reconnecter toutes les 3 secondes. Au bout de 2 minutes, il affiche « Connexion perdue définitivement ». |
 | Quelqu'un se connecte au port 5555 sans choisir de pseudo | Il ne reçoit **rien** : chaque salon ne diffuse ses messages (séries, scores, chat…) qu'à ses propres joueurs, et la liste des salons n'est envoyée qu'aux clients du hall qui ont un pseudo. Avant la 4.5, une connexion anonyme, ou un client refusé parce que la partie était complète, pouvait suivre toute la partie et lire le chat. |
@@ -260,6 +409,9 @@ Connexion (adresse + pseudo) ──NOM──► HALL ──► Écran du hall : 
 | Connexion sécurisée refusée (certificat qui ne porte pas le nom demandé, serveur qui ne parle pas TLS…) | « Connexion sécurisée impossible », avec la raison donnée par Java. Le client ne se connecte jamais à un serveur dont il n'a pas pu vérifier l'identité. |
 | Adresse mal saisie (port qui n'est pas un nombre, ou hors de 1 à 65535) | « Adresse invalide », avant même d'essayer de se connecter. |
 | Un client envoie une ligne de plus de 1024 octets | Il est expulsé dès le 1025e octet (voir « La sécurité du serveur »). |
+| Un navigateur envoie un message WebSocket de plus de 1024 octets | La bibliothèque refuse le message **pendant sa réception** et ferme la connexion avec le code **1009** (« message trop gros »). |
+| Un joueur recharge la page du site en pleine partie | Le site retrouve son jeton dans le `sessionStorage` de l'onglet, envoie `RETOUR`, et le joueur reprend sa place. |
+| Le jeton gardé par le site n'est plus valable (le serveur a redémarré) | Le site oublie le jeton et affiche l'écran de connexion, **sans message d'erreur**. |
 | Un client envoie trop de messages | Ses messages en trop sont refusés avec un avertissement ; s'il insiste, il est expulsé. |
 | Trop de salons (5) ou de connexions (20) | `CREER` est refusé, ou la nouvelle connexion reçoit « Serveur complet » et elle est fermée. |
 | Message invalide (carte absente de la main, mauvais numéro de série, commande inconnue, message de chat vide ou trop long…) | Le serveur répond `ERREUR` et ignore le message : **le serveur ne fait jamais confiance au client**. |
@@ -295,7 +447,7 @@ Dans les deux derniers cas, il reçoit aussi `DELAI` avec le **temps qui reste v
 
 **Pendant l'absence, le bot ne joue pas tout de suite.** Le joueur absent est traité comme un joueur qui ne répond pas : c'est le minuteur qui joue à sa place quand le délai expire. Un joueur qui revient vite retrouve donc sa main et son choix en attente, au lieu de découvrir que le bot a déjà joué pour lui.
 
-**Côté client.** Le client JavaFX garde son jeton en mémoire. S'il perd la connexion pendant la partie, il désactive les clics, puis il tente de se reconnecter **toutes les 3 secondes** en envoyant `RETOUR`, pendant 2 minutes au plus. Le joueur n'a rien à faire. Avec le client texte, il suffit de relancer le client et de taper `RETOUR <jeton>`.
+**Côté client.** Le client JavaFX garde son jeton en mémoire. S'il perd la connexion pendant la partie, il désactive les clics, puis il tente de se reconnecter **toutes les 3 secondes** en envoyant `RETOUR`, pendant 2 minutes au plus. Le joueur n'a rien à faire. Avec le client texte, il suffit de relancer le client et de taper `RETOUR <jeton>`. Le client web garde son jeton dans le `sessionStorage` de l'onglet, et le renvoie au chargement de la page (voir « Le client web »).
 
 ### La sécurité du serveur
 
@@ -304,6 +456,7 @@ Un serveur ouvert sur un réseau reçoit des messages de clients qu'il ne contr�
 | Protection | Limite | Si elle est dépassée |
 | --- | --- | --- |
 | Longueur d'une ligne | 1024 octets (`Protocole.LONGUEUR_MAX_LIGNE`) | le client est **expulsé** |
+| Taille d'un message WebSocket | la même limite de 1024 octets | la connexion est fermée avec le code **1009**, avant que le message soit gardé en mémoire |
 | Débit de messages | 10 messages d'un coup, puis 5 par seconde | le message est refusé (`ERREUR Trop de messages, ralentis`) ; après 10 refus rapprochés, le client est **expulsé** |
 | Nombre de salons | 5 (`ServeurJeu.MAX_SALONS`) | `CREER` est refusé, le client reste dans le hall |
 | Nombre de connexions | 20 (`ServeurJeu.MAX_CONNEXIONS`) | la connexion reçoit `ERREUR Serveur complet`, puis elle est fermée, sans démarrer de thread |
@@ -314,6 +467,22 @@ Un serveur ouvert sur un réseau reçoit des messages de clients qu'il ne contr�
 - La ligne honnête la plus longue est un message de chat de 100 emojis : `CHAT ` + 100 × 4 octets = 405 octets. La limite de 1024 octets garde une marge confortable, et **un test la vérifie** : si un jour `FiltreChat.LONGUEUR_MAX` augmente sans que la limite suive, la CI échoue.
 - La ligne est décodée en UTF-8 **une seule fois, une fois complète**. Décoder octet par octet couperait les caractères accentués en deux.
 
+**La taille des messages WebSocket (5.7).** Avec les navigateurs, le même danger revient sous une autre forme. Java-WebSocket appelle `onMessage()` avec un message **déjà entièrement reçu et gardé en mémoire**, et elle accepte par défaut des messages énormes : la vérification de longueur faite dans `onMessage()` arrivait donc trop tard. La limite est maintenant donnée à la bibliothèque elle-même, dans la description du protocole WebSocket qu'elle applique (`Draft_6455`, la norme RFC 6455), avec la **même constante** que pour TCP :
+
+```java
+super(new InetSocketAddress(port), brouillonLimite());      // dans le constructeur de ServeurWebSocket
+
+private static List<Draft> brouillonLimite() {              // static : appelée avant que l'objet existe, dans super(...)
+    Draft_6455 brouillon = new Draft_6455(
+            Collections.<IExtension>emptyList(),
+            Collections.<IProtocol>singletonList(new Protocol("")),
+            Protocole.LONGUEUR_MAX_LIGNE);                   // taille max d'un message reçu, en octets
+    return Collections.singletonList(brouillon);
+}
+```
+
+La vérification dans `onMessage()` reste en place, comme deuxième barrière. **La preuve**, dans la console d'un navigateur : un message de 100 000 caractères envoyé au serveur ferme la connexion avec le code **1009** (« message trop gros », refusé par la bibliothèque), et non plus 1000 (fermeture normale, décidée par `onMessage()` après avoir tout reçu).
+
 **Le débit de messages : le seau à jetons.** Chaque client a un « seau » de 10 jetons ; chaque message en consomme un, et le seau se remplit tout seul de 5 jetons par seconde. Un humain qui tape vite pendant un instant puise dans sa réserve, qui se reconstitue pendant qu'il réfléchit ; un script qui envoie des centaines de messages vide le seau en un instant. Pour décider **quand couper**, la même classe `LimiteDebit` sert une seconde fois : un seau de **patience** de 10 avertissements, qui se remplit d'un par seconde. Chaque message refusé consomme un avertissement, et un client qui n'a plus de patience est expulsé. Un joueur qui dépasse la limite de temps en temps est seulement averti ; un script est coupé en quelques millisecondes. Testé en vrai avec 100 messages collés d'un coup : 9 réponses (le `NOM` avait déjà consommé un jeton), exactement 10 avertissements, puis l'expulsion.
 
 **Une horloge injectée.** Comme le `Random` de l'EXPERT, l'horloge de `LimiteDebit` est passée à son constructeur. Le serveur utilise la vraie (`System::currentTimeMillis`) ; les tests utilisent une fausse horloge qu'ils font avancer eux-mêmes, et vérifient en quelques millisecondes ce qui demanderait plusieurs secondes d'attente. Les jetons sont des `double` : au bout de 100 ms, un client a gagné un demi-jeton, et un `int` le perdrait.
@@ -322,7 +491,7 @@ Un serveur ouvert sur un réseau reçoit des messages de clients qu'il ne contr�
 
 **Les expulsions sont journalisées** avec l'identité du client : son pseudo s'il en a un, sinon son adresse IP (« Client expulsé (pirate) : Ligne trop longue (plus de 1024 octets) »). Le contenu envoyé par l'attaquant n'est jamais écrit dans les logs, pour qu'il ne puisse pas s'en servir pour les remplir.
 
-**L'accès au homelab avec Tailscale.** Sur le réseau privé **Tailscale** (chiffré par WireGuard), on rejoint directement le serveur. Le jeu est aussi ouvert au public, mais **seulement** par Funnel, et seulement son port (voir « Jouer depuis Internet »). La configuration par défaut de Tailscale autorisait tout, y compris pour les personnes avec qui on partage une machine : elles auraient pu joindre tous les services du homelab (la forge Git, l'administration du DNS…). Les règles d'accès sont maintenant :
+**L'accès au homelab avec Tailscale.** Sur le réseau privé **Tailscale** (chiffré par WireGuard), on rejoint directement le serveur. Le jeu est aussi ouvert au public, mais **seulement** par Funnel, et seulement ses deux portes : le site et le port du client JavaFX (voir « Jouer depuis Internet »). La configuration par défaut de Tailscale autorisait tout, y compris pour les personnes avec qui on partage une machine : elles auraient pu joindre tous les services du homelab (la forge Git, l'administration du DNS…). Les règles d'accès sont maintenant :
 
 ```hujson
 "grants": [
@@ -337,14 +506,14 @@ Tailscale bloque les autres ports directement sur le homelab, avant même que le
 
 **Les outils de GitHub.**
 
-- **Dependabot** (`.github/dependabot.yml`) surveille chaque semaine les trois sources de dépendances du projet : le `pom.xml` (JavaFX, JUnit, les plugins Maven), les actions de la CI, et les images du `Dockerfile`. Quand une mise à jour sort, il ouvre une pull request, que la CI teste automatiquement.
+- **Dependabot** (`.github/dependabot.yaml`) surveille chaque semaine les cinq sources de dépendances du projet : le `pom.xml` (JavaFX, JUnit, Java-WebSocket, les plugins Maven), les actions de la CI, les images du `Dockerfile` du serveur, le `web/package.json` (Vue, Vite, Vitest…) et les images du `web/Dockerfile` (Node, nginx). Quand une mise à jour sort, il ouvre une pull request, que la CI teste automatiquement. Les petites mises à jour (mineures et correctifs) des **outils de développement** du site sont **regroupées** dans une seule pull request (`groups`) : sans ça, ses 17 outils pourraient ouvrir 17 pull requests la même semaine. Les mises à jour majeures, et celles de Vue, qui part en production, restent séparées pour être examinées une par une.
 - **CodeQL** analyse le code à chaque push et cherche des schémas dangereux connus. Sa première analyse n'a trouvé **aucun problème dans le code Java**, et une alerte dans la CI : le workflow ne précisait pas ses permissions, et recevait donc les droits par défaut du dépôt, écriture comprise. Il a maintenant `permissions: contents: read` : la CI n'a besoin que de lire le code. Si une action utilisée par la CI était un jour compromise, elle ne pourrait rien modifier.
 
-Le **principe du moindre privilège** revient partout : le serveur tourne sans `root` dans Docker, les amis n'accèdent qu'au port du jeu, et la CI n'a que le droit de lecture.
+Le **principe du moindre privilège** revient partout : le serveur tourne sans `root` dans Docker, les amis n'accèdent qu'au port du jeu, la CI n'a que le droit de lecture, le port WebSocket n'est joignable que par nginx, et nginx que depuis le homelab lui-même.
 
 ### Le protocole
 
-Les messages sont des lignes de texte (transportées en clair, ou chiffrées en TLS à travers Funnel), **toujours encodées en UTF-8** : le serveur et tous les clients le précisent explicitement en ouvrant leurs flux, au lieu de dépendre de l'encodage par défaut de la machine. Le premier mot est la commande et la suite contient les données. Les joueurs sont toujours désignés par leur **position** (0, 1, 2…), dans l'ordre du message `JOUEURS`.
+Les messages sont des lignes de texte, **les mêmes pour tous les clients** : en TCP, une ligne terminée par un retour à la ligne (en clair, ou chiffrée en TLS à travers Funnel) ; en WebSocket, un message par ligne, sans retour à la ligne. Ils sont **toujours encodés en UTF-8** : le serveur et tous les clients le précisent explicitement en ouvrant leurs flux, au lieu de dépendre de l'encodage par défaut de la machine. Le premier mot est la commande et la suite contient les données. Les joueurs sont toujours désignés par leur **position** (0, 1, 2…), dans l'ordre du message `JOUEURS`.
 
 **Du client vers le serveur :**
 
@@ -472,10 +641,16 @@ sixQuiPrend/
 ├── pom.xml                         la description du projet pour Maven (Java 27, JavaFX, plugins de lancement)
 ├── lancer.bat                      raccourcis Windows vers les commandes Maven
 ├── Dockerfile                      l'image du serveur, construite en deux étapes
-├── compose.yaml                    le lancement du serveur avec Docker Compose (port, redémarrage, logs)
+├── compose.yaml                    le lancement du serveur et du site avec Docker Compose (ports, redémarrage, logs)
 ├── .dockerignore                   ce que Docker n'envoie pas dans la construction
-├── .github/                        la CI (workflows/ci.yaml) et Dependabot (dependabot.yml)
+├── .github/                        la CI (workflows/ci.yaml) et Dependabot (dependabot.yaml)
 ├── docs/                           les images du README
+├── web/                            le client web (V5)
+│   ├── package.json                les dépendances (Vue, Vite, Vitest…) et les commandes npm
+│   ├── .env.development            l'adresse du serveur en développement
+│   ├── Dockerfile                  l'image du site : construction avec Node, puis nginx
+│   ├── nginx.conf                  le site, et le relais de /ws vers le serveur
+│   └── src/                        le code du site (voir « Le client web »), et les tests dans src/__tests__/
 └── src/
     ├── main/
     │   ├── java/
@@ -498,26 +673,30 @@ sixQuiPrend/
     │   │   │   └── SimulateurTour.java     calcule le coût d'une carte sur un tour simulé
     │   │   ├── vue/                    les composants JavaFX
     │   │   │   ├── CarteVue, PlateauVue, MainVue, ScoresVue, FinPartieVue
-│   │   │   ├── HallVue.java            l'écran du hall : la liste des salons, Créer et Rejoindre
+    │   │   │   ├── HallVue.java            l'écran du hall : la liste des salons, Créer et Rejoindre
     │   │   │   ├── HistoriqueVue.java      le panneau de l'historique
     │   │   │   ├── StatsVue.java           les statistiques de l'écran d'accueil
     │   │   │   └── Sons.java               les sons de pose et de ramassage
     │   │   ├── reseau/                 le serveur et le protocole
     │   │   │   ├── ServeurJeu.java         le hall : les connexions (un thread par client), les pseudos et la liste des salons
-│   │   │   ├── Salon.java              une partie en ligne : ses joueurs, son minuteur, ses jetons et ses réservations
-│   │   │   ├── InfoSalon.java          un salon de la liste, vu par le client (record)
+    │   │   │   ├── Salon.java              une partie en ligne : ses joueurs, son minuteur, ses jetons et ses réservations
+    │   │   │   ├── InfoSalon.java          un salon de la liste, vu par le client (record)
     │   │   │   ├── ClientJeu.java          côté serveur : la connexion avec un joueur
+    │   │   │   ├── Canal.java              ce que ClientJeu sait faire avec une connexion : envoyer, fermer, donner l'adresse (interface)
+    │   │   │   ├── CanalTcp.java           un Canal sur un socket TCP (clients JavaFX), avec son thread de lecture
+    │   │   │   ├── CanalWebSocket.java     un Canal sur une WebSocket (navigateurs)
+    │   │   │   ├── ServeurWebSocket.java   le serveur WebSocket (port 5556), avec la taille maximale des messages
     │   │   │   ├── Protocole.java          encodage et décodage des messages
     │   │   │   ├── FiltreChat.java         la longueur maximale et le masquage des mots interdits
-│   │   │   ├── LecteurLignes.java      la lecture des lignes avec une limite en octets (et LigneTropLongueException)
-│   │   │   ├── LimiteDebit.java        le seau à jetons qui limite le débit de messages
+    │   │   │   ├── LecteurLignes.java      la lecture des lignes avec une limite en octets (et LigneTropLongueException)
+    │   │   │   ├── LimiteDebit.java        le seau à jetons qui limite le débit de messages
     │   │   │   ├── ClientTexte, ClientAuto clients de test
     │   │   │   └── ServeurEcho, ServeurChat…   exercices d'apprentissage des sockets
     │   │   └── client/                 le client graphique en ligne
     │   │       ├── ApplicationReseauFX.java    écran de connexion, hall et écran de jeu en ligne
     │   │       ├── Connexion.java              le socket, avec un thread de lecture
     │   │       ├── EtatClient.java             la partie vue par le client, reconstruite à partir des messages
-│   │       ├── AdresseServeur.java         l'adresse du serveur saisie par le joueur (hôte, port, TLS)
+    │   │       ├── AdresseServeur.java         l'adresse du serveur saisie par le joueur (hôte, port, TLS)
     │   │       └── ConsoleReseauFX.java        console de débogage du protocole
     │   └── resources/              tout ce qui est chargé avec getResource("/...")
     │       ├── style.css               le style de l'interface graphique (table, cartes, halos, couleurs)
@@ -543,6 +722,8 @@ Il n'y a aucune modification à faire dans `Jeu`. C'est ainsi que l'EXPERT a ét
 - `EtatClient`, qui ne connaît que ce que le serveur lui a envoyé, pour le jeu en ligne.
 
 Les vues affichent donc l'une ou l'autre sans changer une ligne de leur code.
+
+**Deux transports, un seul joueur.** Côté serveur, la même idée sert pour le réseau : `ClientJeu` ne parle qu'à l'interface `Canal`. `CanalTcp` et `CanalWebSocket` l'implémentent, chacun à sa façon, et tout le reste du serveur traite de la même manière un client JavaFX et un navigateur.
 
 **Le serveur décide.** En ligne, le client ne fait qu'envoyer des demandes (`CARTE`, `SERIE`) et afficher ce que le serveur lui renvoie. Il ne retire même pas lui-même la carte jouée de sa main : il attend le message `MAIN` du serveur. Toutes les règles sont appliquées **une seule fois**, côté serveur, ce qui évite que les joueurs se retrouvent avec des états différents.
 
@@ -594,15 +775,39 @@ Les vérifications utilisent la méthode la plus précise possible (`assertEqual
 
 Les tests restent entièrement reproductibles, et ils échoueront si une modification de l'EXPERT dégrade vraiment ses choix.
 
+### Les tests du client web
+
+Le site a ses propres tests, écrits avec **Vitest** et lancés dans le dossier `web/` :
+
+```text
+npm run test:unit -- --run
+```
+
+Le `--` transmet `--run` à Vitest et non à npm : les tests se lancent une fois, puis la commande se termine, au lieu de surveiller les fichiers.
+
+| Fichier | Tests | Ce qui est testé |
+| --- | --- | --- |
+| `protocole.spec.js` | 8 | la séparation de la commande et des données (avec ou sans données), et le décodage d'une main, des séries, des salons (deux salons, ou une liste vide), des scores et du classement |
+| `etat.spec.js` | 15 | l'état du client reconstruit message par message : sa position, sa main et les séries, la fin de son tour (mais pas quand un autre joue), la fin du choix de série (quand il ramasse, ou quand le serveur ramasse pour lui), `HALL` et `SALON`, le délai, l'historique (poses, ramassages, chat avec des espaces, numéros des tours et des manches), la fin de partie, `NOUVELLE_PARTIE` qui garde la position et le jeton, et la flèche du classement qui reste quand les scores ne changent pas |
+| `classement.spec.js` | 6 | le total (points et tas), l'ordre du classement, les ex aequo à la même place (la place suivante est sautée), les montées et les descentes, l'absence de mouvement sans ancien rang, et la comparaison de deux classements |
+| `theme.spec.js` | 3 | les thèmes valides, le refus d'une valeur inconnue ou absente, et l'alternance entre les deux thèmes |
+| `cartes.spec.js` | 1 | le nombre de têtes de chaque type de carte |
+| **Total** | **33** | |
+
+Ces tests ne lancent pas de navigateur : ils testent les fichiers JavaScript qui ne dépendent d'aucun composant. La logique du site est volontairement placée là, et les composants se contentent d'afficher l'état.
+
 ### L'intégration continue
 
-À chaque `git push`, sur n'importe quelle branche, et à chaque pull request, **GitHub Actions** lance automatiquement les tests (fichier `.github/workflows/ci.yaml`) :
+À chaque `git push`, sur n'importe quelle branche, et à chaque pull request, **GitHub Actions** lance automatiquement les tests (fichier `.github/workflows/ci.yaml`). Le workflow a **deux jobs**, qui tournent en même temps sur deux machines Linux neuves :
 
-1. une machine Linux neuve récupère le code ;
-2. elle installe le JDK 27 d'Oracle, la même version que celle du `pom.xml` ;
-3. elle lance `mvn -B test`.
+| Job | Étapes |
+| --- | --- |
+| `tests` (Java) | récupérer le code ; installer le JDK 27 d'Oracle, la même version que celle du `pom.xml` ; lancer `mvn -B test` |
+| `web` (site) | récupérer le code ; installer **Node 26**, la même version que dans `web/Dockerfile` ; `npm ci` ; lancer les tests Vitest ; **construire le site** (`npm run build`) |
 
-Le résultat apparaît à côté de chaque commit sur GitHub (une coche verte ou une croix rouge), et le badge en haut de ce README montre l'état de la branche principale. Le dossier `.m2` de Maven est gardé en cache d'une exécution à l'autre, pour ne pas retélécharger JavaFX et JUnit à chaque fois : une exécution prend environ 25 secondes.
+Le job `web` construit aussi le site, et pas seulement ses tests : un code qui passe les tests mais ne se construit plus (un import cassé, une erreur dans un template) casserait l'image Docker au déploiement suivant. Toutes ses commandes s'exécutent dans `web/`, grâce à `defaults.run.working-directory`.
+
+Le résultat apparaît à côté de chaque commit sur GitHub (une coche verte ou une croix rouge pour chaque job), et le badge en haut de ce README montre l'état de la branche principale. Le dossier `.m2` de Maven et le cache de npm sont gardés d'une exécution à l'autre, pour ne pas tout retélécharger à chaque fois. Ce cache npm n'est invalidé que si `web/package-lock.json` change.
 
 Le workflow n'a que le droit de **lire** le dépôt (`permissions: contents: read`), et le code est aussi analysé par **CodeQL** à chaque push (voir « La sécurité du serveur »).
 
@@ -633,4 +838,12 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - **4.8** : l'**accès à distance avec Tailscale** : les règles d'accès ne laissent aux amis invités que le port du jeu, sur la seule machine du serveur. Le test avec un ami reste à faire ;
   - **4.9** : la **sécurité du serveur** : une longueur maximale des lignes, une limite de débit par client (seau à jetons, avertissements puis expulsion), des limites de salons et de connexions, Dependabot, CodeQL, et une CI en lecture seule ;
   - **4.8 bis** : le serveur est **ouvert à tout Internet** avec Tailscale Funnel, sans port ouvert sur la box. Le client peut se connecter en **TLS**, avec un certificat valide et la vérification du nom du serveur.
-- **v5** (prévue) : un client web en Vue.js, jouable depuis un simple navigateur, relié au même serveur par des WebSockets.
+- **v5** (tag git `v5`) : un **client web** en Vue.js, jouable depuis un simple navigateur, sur ordinateur ou sur téléphone :
+  - **5.1** : l'interface **`Canal`** : `ClientJeu` ne dépend plus d'un socket TCP, ce qui prépare un deuxième transport sans toucher au reste du serveur ;
+  - **5.2** : le **serveur WebSocket** (Java-WebSocket, port 5556), à côté du serveur TCP. Un navigateur et un client JavaFX jouent dans le même salon ;
+  - **5.3** : le projet Vue (Vite, Vitest), la **connexion** et le **hall** ;
+  - **5.4** : le **plateau** : séries, main, tour de jeu, choix de série, compte à rebours ;
+  - **5.5** : l'**historique**, le **chat**, la **fin de partie** avec « Rejouer », et la **reprise** après un rechargement de la page ;
+  - **5.6** : l'application d'une **maquette** : deux **thèmes** (clair et cyberpunk) avec des cartes colorées selon leurs têtes, le plateau sur un tapis, le **classement en direct** avec ses flèches, les écrans de connexion, de hall et de fin, l'écran des **règles**, et la **version téléphone** ;
+  - **5.7** : le **déploiement** : l'adresse du serveur déduite de celle du site, une image Docker pour le site (Node puis nginx, qui relaie la WebSocket), le **HTTPS** (Caddy en interne, Tailscale Funnel pour Internet), la CI des tests web, Dependabot pour `web/`, et les corrections trouvées en déploiement : les salons fantômes, l'égalité en fin de partie, le chat qui finissait dans les logs, et la taille maximale des messages WebSocket.
+- **v5.1** (prévue) : les **animations** de chaque thème (entrée dans le hall et dans une partie, annonce des manches, cartes posées…), en respectant le réglage « réduire les animations » du système (`prefers-reduced-motion`).
