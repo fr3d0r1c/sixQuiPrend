@@ -91,5 +91,5 @@ h1, h2, h3 {
   font-weight: 800;
   cursor: pointer;
 }
-.bouton--principal { background: var(--accent); }
-.bouton--alerte { background: var(--alerte); }
+.bouton--principal { background: var(--accent); color: #1A1230; }
+.bouton--alerte { background: var(--alerte); color: #1A1230; }
