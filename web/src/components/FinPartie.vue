@@ -23,8 +23,9 @@ const podium = computed(() => {
 const maxPoints = computed(() => Math.max(1, ...lignes.value.map((l) => l.points)))
 
 const titre = computed(() => {
-  const gagnant = lignes.value[0]
-  return gagnant.toi ? 'Victoire !' : `${gagnant.nom} gagne !`
+  const premiers = lignes.value.filter((l) => l.rang === 1)
+  if (premiers.length > 1) return 'Égalité !'
+  return premiers[0].toi ? 'Victoire !' : `${premiers[0].nom} gagne !`
 })
 </script>
 
