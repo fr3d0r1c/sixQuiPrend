@@ -216,4 +216,6 @@ function partieRapide() {
 [data-theme="cyber"] .action--rapide { border-color: var(--carte-5); box-shadow: 0 0 14px color-mix(in srgb, var(--carte-5) 40%, transparent); }
 [data-theme="cyber"] .action--amis { border-color: var(--accent); }
 [data-theme="cyber"] .action strong { color: var(--accent); }
+[data-theme="cyber"] .etat { color: var(--accent); }
+[data-theme="cyber"] .etat--plein { color: var(--accent-2); }
 </style>
