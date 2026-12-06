@@ -29,7 +29,8 @@ export const etat = reactive({
   pretARejouer: false,
   rangs: [],
   mouvements: [],
-  dureeDelai: 30
+  dureeDelai: 30,
+  regles: false
 })
 
 function reinitialiserPartie() {

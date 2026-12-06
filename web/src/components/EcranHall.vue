@@ -60,6 +60,10 @@ function partieRapide() {
         <strong>Entre amis</strong>
         <span>Crée un salon, puis donne son numéro à tes amis.</span>
       </a>
+      <button class="action action--regles" @click="etat.regles = true">
+        <strong>Nouveau ici ?</strong>
+        <span>Les règles en 1 minute, avec des exemples.</span>
+      </button>
     </div>
 
     <p v-if="etat.erreur" class="erreur" role="alert">{{ etat.erreur }}</p>
@@ -210,6 +214,7 @@ function partieRapide() {
 .creation .bouton { min-height: 52px; font-family: var(--police-titre); font-size: 1.2em; }
 .aide { margin: 0; color: var(--texte-doux); font-size: 0.85em; }
 .erreur { margin: 0; color: #E0342B; font-weight: 800; }
+.action--regles { background: var(--carte-7); }
 
 /* Cyberpunk : actions en néon sur fond sombre */
 [data-theme="cyber"] .action { background: var(--panneau); color: var(--texte); }
@@ -218,4 +223,5 @@ function partieRapide() {
 [data-theme="cyber"] .action strong { color: var(--accent); }
 [data-theme="cyber"] .etat { color: var(--accent); }
 [data-theme="cyber"] .etat--plein { color: var(--accent-2); }
+[data-theme="cyber"] .action--regles { border-color: var(--accent-2); }
 </style>
