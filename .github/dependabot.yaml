@@ -14,3 +14,17 @@ updates:
     directory: "/"                 # où se trouve le Dockerfile
     schedule:
       interval: "weekly"
+
+  - package-ecosystem: "npm"
+    directory: "/web"              # où se trouve le package.json
+    schedule:
+      interval: "weekly"
+    groups:
+      outils-de-dev:               # toutes les mises à jour mineures des outils de dev dans UNE seule PR
+        dependency-type: "development"
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "docker"
+    directory: "/web"              # le Dockerfile du site (images node et nginx)
+    schedule:
+      interval: "weekly"
