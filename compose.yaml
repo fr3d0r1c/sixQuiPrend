@@ -15,7 +15,7 @@ services:
     build: ./web
     container_name: sixquiprend-web
     ports:
-      - "8090:80"            # port du homelab : port de nginx dans le conteneur
+      - "127.0.0.1:8090:80"            # port du homelab : port de nginx dans le conteneur
     depends_on:
       - serveur
     restart: unless-stopped
