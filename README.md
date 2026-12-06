@@ -18,7 +18,8 @@ Ce projet a été réalisé dans le cadre du cours de programmation orientée ob
 ![Une partie en ligne](docs/partie-en-ligne.png)
 
 <!-- Capture d'écran du client web : enregistre une image dans docs/client-web.png, puis retire les marques de commentaire de la ligne suivante -->
-<!-- ![Le client web, thème clair et thème cyberpunk](docs/client-web.png) -->
+![Le client web, thème claire](docs/client-web-clair.png)
+![Le client web, thème cyber](docs/client-web-cyber.png)
 
 **Jouer tout de suite, depuis un navigateur :** <https://homelab.tailef9dea.ts.net:10000>
 
