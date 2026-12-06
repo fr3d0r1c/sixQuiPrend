@@ -62,9 +62,7 @@ public class Salon {
         joueur.devenirBot(niveauBots);
         if (reserver) {
             reservations.put(joueur, System.currentTimeMillis() + DELAI_RETOUR * 1000L);
-            if (!resteDesHumains()) {
-                minuteur.schedule(() -> serveur.verifierAbandon(this), DELAI_RETOUR ,TimeUnit.SECONDS);
-            }
+            minuteur.schedule(() -> serveur.verifierAbandon(this), DELAI_RETOUR ,TimeUnit.SECONDS);
         } else {
             jetons.values().remove(joueur);
         }
@@ -78,7 +76,6 @@ public class Salon {
      }
 
     public synchronized void diffuser(String message) {
-        System.out.println(message);
         for (ClientJeu client : clients) {
             if (client.getJoueur() != null) {
                 client.envoyer(message);

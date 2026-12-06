@@ -6,14 +6,30 @@ import org.java_websocket.*;
 import org.java_websocket.handshake.ClientHandshake;
 import org.java_websocket.server.WebSocketServer;
 
+import java.util.Collections;
+import java.util.List;
+import org.java_websocket.drafts.Draft;
+import org.java_websocket.drafts.Draft_6455;
+import org.java_websocket.extensions.IExtension;
+import org.java_websocket.protocols.IProtocol;
+import org.java_websocket.protocols.Protocol;
+
 import java.nio.charset.*;
 
 public class ServeurWebSocket extends WebSocketServer {
     private final ServeurJeu serveur;
 
     public ServeurWebSocket(int port, ServeurJeu serveur) {
-        super(new InetSocketAddress(port));
+        super(new InetSocketAddress(port), brouillonLimite());
         this.serveur = serveur;
+    }
+
+    private static List<Draft> brouillonLimite() {
+        Draft_6455 brouillon = new Draft_6455(
+            Collections.<IExtension>emptyList(),                     // aucune extension (pas de compression)
+            Collections.<IProtocol>singletonList(new Protocol("")),  // aucun sous-protocole particulier
+            Protocole.LONGUEUR_MAX_LIGNE);                            // taille max d'un message reçu, en octets
+        return Collections.singletonList(brouillon);
     }
 
     @Override
