@@ -62,7 +62,7 @@ function valider() {
   align-items: center;
   gap: 48px;
 }
-.accroche { flex: 1 1 420px; display: flex; flex-direction: column; gap: 16px; }
+.accroche { flex: 1 1 420px; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .eventail { display: flex; align-items: flex-end; padding: 16px 0 8px; }
 .slogan { margin: 0; font-size: 2.4em; line-height: 1.1; }
 .accroche p { margin: 0; font-size: 1.2em; font-weight: 700; }
@@ -96,4 +96,11 @@ function valider() {
 /* Cyberpunk : champ « terminal » cyan */
 [data-theme="cyber"] .formulaire input { color: var(--accent); border-color: var(--accent); font-family: var(--police-chiffres); }
 [data-theme="cyber"] .atouts li { color: var(--accent); border-color: var(--accent); }
+
+@media (max-width: 600px) {
+  .connexion { gap: 24px; padding-top: 8px; }
+  .slogan { font-size: 1.8em; }           /* 2.4em, c'est trop pour un téléphone */
+  .eventail { justify-content: center; }
+  .eventail > div { margin: 0 -14px; }      /* les cartes se chevauchent, comme une main tenue en éventail */
+}
 </style>

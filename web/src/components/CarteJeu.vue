@@ -50,6 +50,7 @@ const nbTetes = computed(() => tetes(props.valeur))
   width: var(--largeur);
   height: var(--hauteur);
   box-sizing: border-box;
+  flex-shrink: 0;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -134,5 +135,20 @@ button.carte:disabled { opacity: 0.5; cursor: not-allowed; }
   margin: 0 1px;
   background: currentcolor;        /* même couleur que le texte, donc que le néon */
   transform: rotate(45deg);       /* un carré tourné = un losange */
+}
+
+@media (max-width: 600px) {
+  .carte--petite {
+    --largeur: 44px;
+    --hauteur: 62px;          /* garde les proportions : 104 / 74 ≈ 1.4 */
+    --pastille: 26px;
+    --taille-tete: 5px;
+    margin: 2px;
+    gap: 2px;
+    padding-bottom: 2px;
+  }
+  .carte--petite.carte--t7 { --taille-tete: 4px; }       /* 7 têtes doivent tenir dans 44 px */
+  .carte--petite .coin { display: none; }              /* plus de place pour les coins */
+  [data-theme="cyber"] .carte--petite .tete { width: 3px; height: 3px; }
 }
 </style>

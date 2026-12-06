@@ -140,4 +140,21 @@ const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / et
 [data-theme="cyber"] .serie__titre { color: var(--accent); }
 [data-theme="cyber"] .emplacement { border: 1px dashed var(--bord); border-radius: 6px; }
 [data-theme="cyber"] .emplacement--danger { border-color: var(--accent-2); color: var(--accent-2); }
+
+@media (max-width: 600px) {
+  .plateau { padding: 0 12px; gap: 12px; }
+  .tapis { padding: 10px; }
+
+  /* le titre de la série au-dessus, les 6 places sur UNE ligne en dessous */
+  .serie { flex-wrap: wrap; gap: 4px 8px; padding: 8px; }
+  .serie__titre { width: auto; display: flex; align-items: baseline; gap: 8px; }
+  .serie__titre small { display: inline; }
+  .serie__cartes { flex-basis: 100%; flex-wrap: nowrap; }
+  .emplacement { width: 44px; height: 62px; margin: 2px; border-width: 2px; border-radius: 8px; font-size: 0.8em; }
+
+  /* la main colle au bas de l'écran et défile horizontalement */
+  .main { position: sticky; bottom: 0; z-index: 10; padding: 8px 12px; }
+  .main h2 { display: none; }
+  .main__cartes { flex-wrap: nowrap; overflow-x: auto; padding-top: 8px; }
+}
 </style>
