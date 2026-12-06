@@ -4,6 +4,7 @@ services:
     container_name: sixquiprend
     ports:
       - "5555:5555"          # port de la machine : port du conteneur
+      - "5556:5556"
     restart: unless-stopped           # redémarrer s'il plante ou si le homelab redémarre, sauf si on l'a arrêté à la main
     logging:
       driver: json-file

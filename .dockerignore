@@ -6,3 +6,5 @@ out/
 *.pdf
 docs/
 stats.txt
+web/node_modules/
+web/dist/
