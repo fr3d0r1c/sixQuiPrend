@@ -10,6 +10,7 @@ import '@fontsource/rajdhani/600.css'
 import '@fontsource/jetbrains-mono/700.css'
 // Nos variables de thèmes
 import './styles/themes.css'
+import './styles/animations.css'
 
 
 import { createApp } from 'vue'

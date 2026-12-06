@@ -50,14 +50,14 @@ const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / et
     <header class="barre">
       <span class="info">Salon {{ etat.numeroSalon }} · Manche {{ etat.manche }}</span>
       <span class="espace"></span>
-      <div v-if="secondes !== null" class="minuteur" :class="{ 'minuteur--urgent': secondes <= 5 }">
+      <div v-if="secondes !== null" class="minuteur" :class="{ 'minuteur--urgent': secondes <= 5, 'anim-alerte': secondes <= 5 }">
         <strong>{{ secondes }} s</strong>
         <span class="jauge"><span :style="{ width: jauge + '%' }"></span></span>
       </div>
       <button class="bouton" @click="envoyer('QUITTER')">Quitter le salon</button>
     </header>
 
-    <div class="consigne" :class="{ 'consigne--active': etat.monTour || etat.doisChoisirSerie }">
+    <div :key="consigne" class="consigne" :class="{ 'consigne--active': etat.monTour || etat.doisChoisirSerie, 'anim-titre': etat.monTour || etat.doisChoisirSerie }">
       {{ consigne }}
     </div>
 

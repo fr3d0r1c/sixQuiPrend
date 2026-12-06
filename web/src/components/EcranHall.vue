@@ -49,7 +49,7 @@ function partieRapide() {
 
 <template>
   <div class="hall">
-    <h2 class="bienvenue">Bienvenue {{ etat.pseudo }} !</h2>
+    <h2 class="bienvenue anim-titre">Bienvenue {{ etat.pseudo }} !</h2>
 
     <div class="actions">
       <button class="action action--rapide" @click="partieRapide">
@@ -72,7 +72,8 @@ function partieRapide() {
       <section class="salons">
         <h3>Salons ouverts <small>{{ etat.salons.length }} salon{{ etat.salons.length > 1 ? 's' : '' }} sur {{ MAX_SALONS }}</small></h3>
 
-        <article v-for="s in etat.salons" :key="s.id" class="panneau salon">
+        <article v-for="(s, index) in etat.salons" :key="s.id" 
+           class="panneau salon anim-entree" :style="{ '--i': index }">
           <span class="numero" :style="{ background: COULEURS[(s.id - 1) % COULEURS.length] }">{{ s.id }}</span>
           <div class="salon__infos">
             <strong>Salon {{ s.id }}</strong>
