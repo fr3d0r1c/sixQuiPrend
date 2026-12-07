@@ -29,6 +29,30 @@
 [data-theme="clair"] .anim-message { animation: clair-pop 0.35s ease-out both; transform-origin: 0 100%; }
 [data-theme="cyber"] .anim-message { animation: cyber-imprime 0.25s ease-out both; }
 
+/* ===== 5.8b : les listes animées (TransitionGroup) ===== */
+@keyframes clair-distrib     { 0% { transform: translate(0, 120px) rotate(-30deg); opacity: 0 } 60% { transform: translate(0, -8px) rotate(4deg); opacity: 1 } 100% { transform: none } }
+@keyframes cyber-materialise { 0% { clip-path: inset(0 0 100% 0); filter: brightness(2) } 100% { clip-path: inset(0 0 0 0); filter: none } }
+@keyframes clair-atterrit    { 0% { transform: translateY(-50px) rotate(10deg); opacity: 0 } 55% { transform: scale(1.15, 0.8); opacity: 1 } 75% { transform: scale(0.95, 1.06) } 100% { transform: none } }
+@keyframes cyber-file        { 0% { transform: translateX(-40px); opacity: 0; filter: brightness(2) drop-shadow(0 0 12px var(--c)) } 100% { transform: none; opacity: 1; filter: none } }
+@keyframes clair-ramasse     { 0% { transform: none; opacity: 1 } 30% { transform: scale(1.06, 0.7) } 100% { transform: translateX(120px) scale(0.2); opacity: 0 } }
+@keyframes cyber-dissout     { 0% { opacity: 1; filter: none } 20% { transform: translate(-4px, 2px); filter: drop-shadow(4px 0 0 #FF3CAC) drop-shadow(-4px 0 0 #22E8FF) } 40% { transform: translate(4px, -2px) } 100% { opacity: 0; transform: translateY(-16px); filter: blur(8px) } }
+
+/* La distribution de la main : les cartes arrivent une par une */
+[data-theme="clair"] .distrib-enter-active { animation: clair-distrib 0.6s cubic-bezier(.3, 1.5, .5, 1) both; }
+[data-theme="cyber"] .distrib-enter-active { animation: cyber-materialise 0.4s steps(8, end) both; }
+[data-theme] .distrib-enter-active         { animation-delay: calc(var(--i, 0) * 70ms); }   /* le même décalage que les salons, en plus rapide : 70 ms */
+.distrib-move                              { transition: transform 0.3s ease; }            /* une carte jouée : les autres se resserrent en glissant */
+
+/* Une carte posée dans une série, et une série ramassée : SEULEMENT les cartes, pas les emplacements vides */
+[data-theme="clair"] .carte.pose-enter-active { animation: clair-atterrit 0.55s ease-out both; transform-origin: 50% 100%; }
+[data-theme="cyber"] .carte.pose-enter-active { animation: cyber-file 0.35s ease-out both; }
+[data-theme="clair"] .carte.pose-leave-active   { animation: clair-ramasse 0.5s ease-in both; }
+[data-theme="cyber"] .carte.pose-leave-active   { animation: cyber-dissout 0.5s ease-in both; }
+
+/* Le classement : les lignes échangent leur place en glissant */
+[data-theme="clair"] .rang-move { transition: transform 0.6s cubic-bezier(.3, 1.4, .5, 1); }   /* avec un petit rebond */
+[data-theme="cyber"] .rang-move { transition: transform 0.4s steps(6, end); }                   /* par à-coups, comme un afficheur */
+
 /* ===== Accessibilité : le système demande moins d'animations ===== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

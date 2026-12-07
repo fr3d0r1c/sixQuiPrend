@@ -68,14 +68,13 @@ const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / et
             Série {{ i + 1 }}
             <small>{{ tetesSerie(serie) }} {{ tetesSerie(serie) > 1 ? 'têtes' : 'tête' }}</small>
           </div>
-          <div class="serie__cartes">
+          <TransitionGroup tag="div" name="pose" class="serie__cartes">
             <CarteJeu v-for="v in serie" :key="v" :valeur="v" statique petite />
-            <!-- emplacements vides : de la position serie.length + 1 jusqu'à 6 -->
             <span v-for="k in 6 - serie.length" :key="'vide' + k"
                   class="emplacement" :class="{ 'emplacement--danger': serie.length + k === 6 }">
               {{ serie.length + k === 6 ? '6e' : '' }}
             </span>
-          </div>
+          </TransitionGroup>
           <button v-if="etat.doisChoisirSerie" class="bouton bouton--alerte"
                   @click="choisirSerie(i)">Ramasser</button>
         </div>
@@ -88,11 +87,11 @@ const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / et
     </div>
 
     <section class="panneau main" aria-label="Ma main">
-      <h2>Ma main</h2>
-      <div class="main__cartes">
-        <CarteJeu v-for="v in etat.main" :key="v" :valeur="v"
+      <TransitionGroup tag="div" name="distrib" class="main__cartes" appear>
+        <CarteJeu v-for="(v, index) in etat.main" :key="v" :valeur="v"
+                  :style="{ '--i': index}"
                   :cliquable="etat.monTour" @choisie="jouerCarte" />
-      </div>
+      </TransitionGroup>
     </section>
 
     <p v-if="etat.erreur" class="erreur" role="alert">{{ etat.erreur }}</p>
@@ -130,9 +129,11 @@ const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / et
 .emplacement--danger { border-color: #FFB4B4; }
 
 /* Ma main */
+.main { position: sticky; bottom: 0; z-index: 10; box-shadow: 0 -8px 20px color-mix(in srgb, #000 15%, transparent); }
 .main__cartes { display: flex; flex-wrap: wrap; padding-top: 12px; }
 
 .erreur { margin: 0; font-weight: 800; color: #E0342B; }
+
 
 /* Cyberpunk : bandes sombres bordées de cyan au lieu d'un tapis */
 [data-theme="cyber"] .tapis { background: transparent; border: none; box-shadow: none; padding: 0; }
@@ -153,7 +154,7 @@ const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / et
   .emplacement { width: 44px; height: 62px; margin: 2px; border-width: 2px; border-radius: 8px; font-size: 0.8em; }
 
   /* la main colle au bas de l'écran et défile horizontalement */
-  .main { position: sticky; bottom: 0; z-index: 10; padding: 8px 12px; }
+  .main {padding: 8px 12px; }
   .main h2 { display: none; }
   .main__cartes { flex-wrap: nowrap; overflow-x: auto; padding-top: 8px; }
 }

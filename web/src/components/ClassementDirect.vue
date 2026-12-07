@@ -33,7 +33,7 @@ function texteMouvement(m) {
     <section class="panneau">
         <h2>Classement en direct</h2>
         <p class="aide">Moins de points = meilleure place</p>
-        <ol class="classement">
+        <TransitionGroup tag="ol" name="rang" class="classement">
             <li v-for="l in lignes" :key="l.position" class="ligne" :class="{ 'ligne--toi': l.toi }">
                 <span class="rang">{{ texteRang(l.rang) }}</span>
                 <span class="nom">
@@ -46,7 +46,7 @@ function texteMouvement(m) {
                 </span>
                 <span class="points">{{ l.total }} pts</span>
             </li>
-        </ol>
+        </TransitionGroup>
     </section>
 </template>
 
