@@ -67,13 +67,17 @@ describe('etat', () => {
     traiter('JOUEURS fredo;alice')
     traiter('POSE 1 42')
     traiter('RAMASSE 0 9')
-    expect(etat.historique).toEqual(['alice pose 42', 'fredo ramasse 9 🐮'])
+    expect(etat.historique.map((e) => e.type)).toEqual(['pose', 'ramasse'])
+    expect(etat.historique.map((e) => e.texte)).toEqual(['alice pose 42', 'fredo ramasse 9 têtes'])
   })
 
   it('décode un message de chat avec des espaces', () => {
     traiter('JOUEURS fredo;alice')
     traiter('CHAT 1 salut tout le monde')
-    expect(etat.historique).toEqual(['💬 alice : salut tout le monde'])
+    expect(etat.chat[0].nom).toEqual('alice')
+    expect(etat.chat[0].texte).toEqual('salut tout le monde')
+    expect(etat.chat[0].position).toEqual(1)
+    expect(etat.historique).toEqual([])
   })
 
   it('numérote les tours et les manches', () => {
@@ -81,13 +85,8 @@ describe('etat', () => {
     traiter('A_TOI_DE_JOUER')
     traiter('FIN_MANCHE')
     traiter('A_TOI_DE_JOUER')
-    expect(etat.historique).toEqual([
-      '--- Manche 1 ---',
-      '· Tour 1 ·',
-      '· Tour 2 ·',
-      '--- Manche 2 ---',
-      '· Tour 1 ·',
-    ])
+    expect(etat.historique.map((e) => e.type)).toEqual(['manche', 'tour', 'tour', 'manche', 'tour'])
+    expect(etat.historique.map((e) => e.texte)).toEqual(['Manche 1', 'Tour 1', 'Tour 2', 'Manche 2', 'Tour 1'])
   })
 
   it('FIN_PARTIE donne le classement et arrête le tour', () => {

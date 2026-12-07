@@ -30,7 +30,8 @@ export const etat = reactive({
   rangs: [],
   mouvements: [],
   dureeDelai: 30,
-  regles: false
+  regles: false,
+  chat: []
 })
 
 function reinitialiserPartie() {
@@ -63,6 +64,7 @@ export function traiter(ligne) {
       etat.scores = []
       etat.jeton = null
       etat.numeroSalon = null
+      etat.chat = []
       break
     case 'SALONS':
       etat.salons = decoderSalons(d)
@@ -103,9 +105,9 @@ export function traiter(ligne) {
       etat.quiChoisit = -1         // plus personne ne choisit
       etat.tour++
       if (etat.tour === 1) {
-        ajouterHistorique(`--- Manche ${etat.manche} ---`)
+        ajouterHistorique('manche', `Manche ${etat.manche}`)
       }
-      ajouterHistorique(`· Tour ${etat.tour} ·`)
+      ajouterHistorique('tour', `Tour ${etat.tour}`)
       break
     case 'CHOISIS_SERIE':
       etat.doisChoisirSerie = true
@@ -116,7 +118,7 @@ export function traiter(ligne) {
       break
     case 'RAMASSE': {
       const [qui, nbTetes] = decoderValeurs(d)       // "1 5" → qui = 1
-      ajouterHistorique(`${nom(qui)} ramasse ${nbTetes} 🐮`)
+      ajouterHistorique('ramasse', `${nom(qui)} ramasse ${nbTetes} tête${nbTetes > 1 ? 's' : ''}`)
       if (qui === etat.maPosition) {
         etat.doisChoisirSerie = false       // c'est moi qui ai ramassé : choix terminé
       }
@@ -125,7 +127,7 @@ export function traiter(ligne) {
     }
     case 'POSE': {
       const [qui, valeur] = decoderValeurs(d)
-      ajouterHistorique(`${nom(qui)} pose ${valeur}`)
+      ajouterHistorique('pose', `${nom(qui)} pose ${valeur}`)
       if (qui === etat.maPosition) {
         etat.monTour = false   // ma carte est posée (même si c'est le minuteur qui l'a jouée)
       }
@@ -133,10 +135,9 @@ export function traiter(ligne) {
     }
 
     case 'CHAT': {
-      // d = "0 salut depuis le navigateur"
       const qui = Number(commande(d))      // astuce : commande() coupe au 1er espace…
-      const texte = donnees(d)             // … et donnees() donne tout le reste
-      ajouterHistorique(`💬 ${nom(qui)} : ${texte}`)
+      etat.chat.push({ id: prochainId++, position: qui, nom: nom(qui), texte: donnees(d) })
+      if (etat.chat.length > 100) etat.chat.shift()
       break
     }
 
@@ -158,10 +159,10 @@ export function traiter(ligne) {
       etat.classement = decoderClassement(d)
       etat.monTour = false
       etat.finDelai = 0
-      ajouterHistorique('=== Fin de la partie ===')
+      ajouterHistorique('manche', 'Fin de la partie')
       break
     default:
-      console.log('non géré :', ligne)      // FIN_MANCHE, CHAT… arrivent à la 5.5
+      console.log('non géré :', ligne)
   }
 }
 
@@ -172,9 +173,12 @@ function nom(position) {
   return etat.noms[position] ?? `Joueur ${position}`     // ?? : « sinon, utilise ceci »
 }
 
-function ajouterHistorique(ligne) {
-  etat.historique.push(ligne)
+let prochainId = 1
+
+function ajouterHistorique(type, texte) {
+  etat.historique.push({ id: prochainId++, type, texte })
   if (etat.historique.length > TAILLE_MAX_HISTORIQUE) {
     etat.historique.shift()            // retire la plus ancienne (le début du tableau)
   }
 }
+
