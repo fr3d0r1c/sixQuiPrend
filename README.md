@@ -12,14 +12,12 @@ Ce projet a été réalisé dans le cadre du cours de programmation orientée ob
 - La **V2** ajoute quatre niveaux de bots avec un benchmark, une **interface graphique JavaFX** animée, et un **mode multijoueur en ligne** (client-serveur en TCP, jouable entre plusieurs PC).
 - La **V3** ajoute un bot **EXPERT** qui simule la suite de la manche (méthode de Monte-Carlo), des **options de partie** (seuil de fin, variante tactique, niveau des bots en ligne), du **confort de jeu** (historique, glisser-déposer, sons), des **statistiques sauvegardées** d'une partie à l'autre, et un **jeu en ligne complet** : chat, délai de jeu avec compte à rebours, et bouton « Rejouer » sans relancer le serveur.
 - La **V4** industrialise le projet : construction avec **Maven**, tests **JUnit** lancés par une **intégration continue**, **salons** pour plusieurs parties en même temps, **reconnexion** après une coupure, serveur **hébergé avec Docker** sur un homelab, **sécurisé**, et ouvert à Internet avec Tailscale Funnel.
-- La **V5** ajoute un **client web en Vue.js** : on joue depuis un simple navigateur, sur ordinateur ou sur téléphone, sans rien installer, contre les mêmes joueurs que le client JavaFX. Le site a **deux thèmes** (clair et cyberpunk), un écran des **règles**, un **classement en direct**, et il est publié en **HTTPS**.
+- La **V5** ajoute un **client web en Vue.js** : on joue depuis un simple navigateur, sur ordinateur ou sur téléphone, sans rien installer, contre les mêmes joueurs que le client JavaFX. Le site a **deux thèmes** (clair et cyberpunk), un écran des **règles**, un **classement en direct**, et il est publié en **HTTPS**. La **V5.1** l'anime : chaque thème a ses propres mouvements, de la distribution des cartes jusqu'au podium final.
 
-<!-- Capture d'écran : enregistre une image de partie dans docs/partie-en-ligne.png -->
 ![Une partie en ligne](docs/partie-en-ligne.png)
 
-<!-- Capture d'écran du client web : enregistre une image dans docs/client-web.png, puis retire les marques de commentaire de la ligne suivante -->
-![Le client web, thème claire](docs/client-web-clair.png)
-![Le client web, thème cyber](docs/client-web-cyber.png)
+![Le client web, thème clair](docs/client-web-clair.png)
+![Le client web, thème cyberpunk](docs/client-web-cyber.png)
 
 **Jouer tout de suite, depuis un navigateur :** <https://homelab.tailef9dea.ts.net:10000>
 
@@ -81,7 +79,8 @@ Le client web joue **en ligne uniquement** : il se connecte au même serveur que
 
 - **La connexion** : une accroche (un éventail de cartes, les atouts du jeu) et le choix du pseudo. Les erreurs du serveur (« Nom déjà pris »…) s'affichent dans le formulaire, sans effacer ce qui a été tapé.
 - **Le hall** : trois grosses actions (**Partie rapide** contre 3 bots de niveau Moyen, **Entre amis** qui descend jusqu'au formulaire de création, **Nouveau ici ?** qui ouvre les règles), la liste des salons mise à jour en direct (sièges occupés, « En attente » ou « Partie en cours », bouton grisé « Complet »), et la création d'un salon. Les compteurs d'humains et de bots sont bornés, et le bouton « Créer » reste grisé tant que la table n'est pas valide, avec les **mêmes règles que le serveur** (au moins 1 humain, 2 à 10 joueurs) : le serveur revérifie de toute façon.
-- **Le plateau** : les quatre séries sur un tapis, avec les emplacements vides et la 6e place signalée en rouge, le nombre de têtes de chaque série, la consigne (« À toi de jouer ! », « Ta carte est trop petite : choisis la série à ramasser »…), le compte à rebours avec sa jauge (rouge sous 5 secondes), la main, l'historique et le chat.
+- **Le plateau** : les quatre séries sur un tapis, avec les emplacements vides et la 6e place signalée en rouge, le nombre de têtes de chaque série, la consigne (« À toi de jouer ! », « Ta carte est trop petite : choisis la série à ramasser »…), le compte à rebours avec sa jauge (rouge sous 5 secondes), et la main, **collée en bas de l'écran** (`position: sticky`) pour rester visible même quand on fait défiler la page. Au début de chaque nouvelle manche, une annonce « Manche 2 » apparaît au centre pendant deux secondes.
+- **L'historique et le chat** : un seul panneau à deux **onglets**, « Partie » (les tours, les poses et les ramassages) et « Chat ». Quand un message arrive pendant qu'on regarde la partie, un compteur de messages non lus s'affiche sur l'onglet « Chat ». Les deux listes restent en mémoire quand on change d'onglet : on retrouve le chat là où on l'avait laissé. Le chat est vidé en revenant au hall, mais pas quand on rejoue avec les mêmes joueurs.
 - **Le classement en direct** : à chaque message `SCORES`, les joueurs sont reclassés selon leurs têtes **déjà comptées et celles de la manche en cours**. Les ex aequo partagent leur rang, et une flèche (▲ +1, ▼ -2) montre qui vient de gagner ou de perdre des places. Les flèches ne changent que lorsqu'un rang change vraiment.
 - **La fin de partie** : une fenêtre par-dessus le plateau, avec le classement final, des barres proportionnelles aux têtes, « Victoire ! », « Alice gagne ! » ou « Égalité ! », et les boutons **Rejouer** et **Retour au hall**.
 - **Les règles** : une fenêtre accessible de partout (bouton « Règles » de l'en-tête), avec un exemple de carte pour chaque nombre de têtes. Elle s'ouvre **par-dessus** l'écran en cours : en pleine partie, le plateau continue de vivre derrière, et l'arrivée d'un message du serveur ne la ferme pas. Elle se ferme avec le bouton, la touche Échap ou un clic à côté.
@@ -93,7 +92,8 @@ Le client web joue **en ligne uniquement** : il se connecte au même serveur que
 | Ambiance | jeu de société, couleurs vives, gros contours et ombres franches | fond sombre quadrillé, néons, angles droits |
 | Polices | Fredoka, Nunito | Orbitron, Rajdhani, JetBrains Mono |
 | Cartes | fond coloré, numéro dans une pastille, têtes de bœuf dessinées | fond noir, bordure et halo néon, têtes en losanges |
-| Fin de partie | un podium à trois marches | un titre « glitch » et des barres néon |
+| Fin de partie | un podium à trois marches et des confettis | un titre « glitch » et des barres néon |
+| Animations | rebonds, écrasements, cartes qui se dandinent | balayages, néons qui clignotent, affichage par à-coups |
 
 - **La couleur d'une carte dépend de son nombre de têtes** (1, 2, 3, 5 ou 7), dans les deux thèmes : on repère d'un coup d'œil les cartes dangereuses.
 - **Tout passe par des variables CSS.** Le thème choisi est écrit sur la balise `<html>` (`data-theme="clair"` ou `"cyber"`), et chaque thème définit les mêmes variables (`--fond`, `--accent`, `--carte-5`…). Les composants n'utilisent que ces variables : changer de thème ne recharge rien.
@@ -106,6 +106,40 @@ La même page s'adapte à l'écran, sans version séparée. Sous 600 pixels de l
 
 - un élément flex ne devient jamais plus étroit que son contenu, sauf avec `min-width: 0` : sans cette ligne, l'éventail de l'écran de connexion faisait déborder toute la page ;
 - dans une rangée qui défile, les éléments flex **rétrécissent** avant que le défilement ne se déclenche : les cartes ont donc `flex-shrink: 0`.
+
+### Les animations (V5.1)
+
+Chaque moment du jeu a **deux animations**, une par thème : le thème clair rebondit comme un jeu de société, le thème cyberpunk s'affiche comme un écran.
+
+| Moment | Clair | Cyberpunk |
+| --- | --- | --- |
+| Un titre, une consigne « À toi de jouer ! » | tombe et rebondit | se tape de gauche à droite, lettre par lettre |
+| Les salons du hall | montent un par un, **en décalé** | glissent un par un, en se dévoilant |
+| Le compte à rebours sous 5 secondes | tremble | clignote comme une alarme |
+| Le survol d'une carte jouable | se dandine | son néon grésille |
+| Un message du chat | gonfle comme une bulle | s'imprime |
+| L'entrée dans une partie | le tapis se déplie | les bandes des séries se dévoilent |
+| La distribution de la main | les cartes arrivent une par une, en tournant | les cartes se matérialisent de haut en bas |
+| Une carte posée dans une série | tombe et s'écrase avant de reprendre sa forme | arrive en glissant, dans un flash |
+| Une série ramassée | les cartes s'aplatissent et filent sur le côté | les cartes se dédoublent puis se dissolvent |
+| Un changement de place au classement | les lignes glissent avec un petit rebond | les lignes sautent par à-coups |
+| L'annonce d'une nouvelle manche | un coup de tampon | un écran qui s'allume |
+| La fin de la partie | des confettis, puis le podium qui monte (3e, 2e, puis 1er) | le titre « glitch », et les barres qui se remplissent l'une après l'autre |
+
+**Comment c'est organisé.** Toutes les animations sont dans **un seul fichier**, `styles/animations.css`, chargé après les thèmes. Il définit les mouvements (`@keyframes clair-…` et `cyber-…`), et des classes au nom neutre (`anim-titre`, `anim-entree`, `anim-alerte`…). Chaque classe a une règle par thème, `[data-theme="clair"] .anim-titre` et `[data-theme="cyber"] .anim-titre` : les composants posent seulement la classe, sans savoir quel thème est actif. Changer de thème change donc aussi les animations, sans toucher au code des composants.
+
+**Les listes animées avec Vue.** Une animation CSS ne se joue qu'à l'apparition d'un élément. Pour animer une carte **qui arrive ou qui part** d'une liste, le site utilise les composants `<Transition>` et `<TransitionGroup>` de Vue : au bon moment, ils ajoutent à l'élément des classes comme `pose-enter-active` (il arrive), `pose-leave-active` (il part, et Vue attend la fin de l'animation avant de le retirer de la page) ou `rang-move` (il a changé de place). Pour cette dernière, Vue mesure la position de chaque ligne avant et après le changement, et la fait glisser de l'une à l'autre (la technique *FLIP*). Les cartes de la main ont `appear`, pour être animées dès l'affichage du plateau, pas seulement quand une carte est ajoutée.
+
+**L'effet « en décalé ».** Chaque salon et chaque carte reçoit son numéro dans une variable CSS (`:style="{ '--i': index }"`), et le délai se calcule en CSS : `animation-delay: calc(var(--i, 0) * 70ms)`. La règle du délai est écrite **après** celle de l'animation : le raccourci `animation: …` remet tous les réglages à zéro, délai compris, et il effacerait un délai écrit avant lui.
+
+**Quelques pièges rencontrés :**
+
+- **Une animation ne se rejoue pas toute seule.** La consigne change de texte, mais l'élément reste le même : l'animation ne repart pas. Avec `:key="consigne"`, Vue considère qu'à chaque nouveau texte, c'est un **nouvel** élément, et le recrée. À l'inverse, les deux onglets utilisent `v-show` et non `v-if` : le panneau caché reste dans la page, et les messages ne rejouent pas leur animation à chaque changement d'onglet.
+- **Seulement les vraies cartes.** Les emplacements vides d'une série font partie du même `<TransitionGroup>`. La règle vise donc `.carte.pose-enter-active` (les **deux** classes sur le même élément), pour qu'un emplacement qui disparaît ne s'envole pas comme une carte ramassée.
+- **Centrer et animer en même temps.** L'annonce de manche est centrée avec `translate: -50% -50%`, et non avec `transform` : l'animation modifie `transform`, et aurait sinon effacé le centrage. Elle a aussi `pointer-events: none` : les clics passent à travers, et elle ne bloque jamais le jeu.
+- **Annoncer seulement une nouvelle manche.** Un `watch` sur le numéro de manche ne déclenche l'annonce que si le numéro **augmente** : « Rejouer » le remet à 1, et l'annonce ne s'affiche pas sur l'écran de fin.
+
+**L'accessibilité.** Certaines personnes sont gênées, voire rendues malades, par les mouvements à l'écran, et l'indiquent dans les réglages de leur système (« Réduire les animations »). Le site le respecte : dans ce cas, une règle `@media (prefers-reduced-motion: reduce)` coupe **toutes** les animations et transitions, et tout s'affiche directement.
 
 ### La reprise après un rechargement
 
@@ -121,7 +155,7 @@ web/src/
 ├── classement.js     les rangs (ex aequo compris) et les mouvements du classement en direct
 ├── cartes.js         le nombre de têtes d'une carte
 ├── theme.js          le thème choisi, sa validation et sa mémorisation
-├── styles/themes.css les variables des deux thèmes
+├── styles/           themes.css (les variables des deux thèmes) et animations.css (les animations de chaque thème)
 ├── App.vue           l'en-tête, et l'écran à afficher selon etat.ecran
 └── components/       EcranConnexion, EcranHall, EcranPlateau, CarteJeu, ClassementDirect, HistoriqueChat, FinPartie, EcranRegles, BoutonTheme
 ```
@@ -789,7 +823,7 @@ Le `--` transmet `--run` à Vitest et non à npm : les tests se lancent une fois
 | Fichier | Tests | Ce qui est testé |
 | --- | --- | --- |
 | `protocole.spec.js` | 8 | la séparation de la commande et des données (avec ou sans données), et le décodage d'une main, des séries, des salons (deux salons, ou une liste vide), des scores et du classement |
-| `etat.spec.js` | 15 | l'état du client reconstruit message par message : sa position, sa main et les séries, la fin de son tour (mais pas quand un autre joue), la fin du choix de série (quand il ramasse, ou quand le serveur ramasse pour lui), `HALL` et `SALON`, le délai, l'historique (poses, ramassages, chat avec des espaces, numéros des tours et des manches), la fin de partie, `NOUVELLE_PARTIE` qui garde la position et le jeton, et la flèche du classement qui reste quand les scores ne changent pas |
+| `etat.spec.js` | 15 | l'état du client reconstruit message par message : sa position, sa main et les séries, la fin de son tour (mais pas quand un autre joue), la fin du choix de série (quand il ramasse, ou quand le serveur ramasse pour lui), `HALL` et `SALON`, le délai, l'historique (poses, ramassages, numéros des tours et des manches) et le chat, rangé à part (avec des espaces dans le message), la fin de partie, `NOUVELLE_PARTIE` qui garde la position et le jeton, et la flèche du classement qui reste quand les scores ne changent pas |
 | `classement.spec.js` | 6 | le total (points et tas), l'ordre du classement, les ex aequo à la même place (la place suivante est sautée), les montées et les descentes, l'absence de mouvement sans ancien rang, et la comparaison de deux classements |
 | `theme.spec.js` | 3 | les thèmes valides, le refus d'une valeur inconnue ou absente, et l'alternance entre les deux thèmes |
 | `cartes.spec.js` | 1 | le nombre de têtes de chaque type de carte |
@@ -847,4 +881,9 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - **5.5** : l'**historique**, le **chat**, la **fin de partie** avec « Rejouer », et la **reprise** après un rechargement de la page ;
   - **5.6** : l'application d'une **maquette** : deux **thèmes** (clair et cyberpunk) avec des cartes colorées selon leurs têtes, le plateau sur un tapis, le **classement en direct** avec ses flèches, les écrans de connexion, de hall et de fin, l'écran des **règles**, et la **version téléphone** ;
   - **5.7** : le **déploiement** : l'adresse du serveur déduite de celle du site, une image Docker pour le site (Node puis nginx, qui relaie la WebSocket), le **HTTPS** (Caddy en interne, Tailscale Funnel pour Internet), la CI des tests web, Dependabot pour `web/`, et les corrections trouvées en déploiement : les salons fantômes, l'égalité en fin de partie, le chat qui finissait dans les logs, et la taille maximale des messages WebSocket.
-- **v5.1** (prévue) : les **animations** de chaque thème (entrée dans le hall et dans une partie, annonce des manches, cartes posées…), en respectant le réglage « réduire les animations » du système (`prefers-reduced-motion`).
+- **v5.1** (tag git `v5.1`) : les **animations**, reprises de la maquette, en deux versions (une par thème) :
+  - **5.8a** : les animations en CSS seul (titres, salons du hall, compte à rebours, survol des cartes, messages du chat), et l'historique et le chat séparés en deux **onglets**, avec un compteur de messages non lus ;
+  - **5.8b** : les **listes animées** avec `<TransitionGroup>` : la distribution de la main, les cartes posées et ramassées, les changements de place au classement. La main reste collée en bas de l'écran ;
+  - **5.8c** : l'entrée dans une partie, l'**annonce des manches**, et la fin de partie (confettis et podium en clair, titre glitch et barres en cyberpunk) ;
+  - et partout, le respect du réglage « réduire les animations » du système (`prefers-reduced-motion`).
+ 
