@@ -27,13 +27,23 @@ const titre = computed(() => {
   if (premiers.length > 1) return 'Égalité !'
   return premiers[0].toi ? 'Victoire !' : `${premiers[0].nom} gagne !`
 })
+
+const COULEURS_CONFETTIS = ['var(--carte-3)', 'var(--accent)', 'var(--carte-2)', '#3FB86B', 'var(--accent-2)']
+const CONFETTIS = Array.from({ length: 24 }, (_, k) => ({
+  x: (k * 4.1 + 2) % 100,                   // position horizontale, en %
+  couleur: COULEURS_CONFETTIS[k % 5],
+  duree: 2.2 + (k % 4) * 0.35,              // de 2,2 s à 3,25 s
+  delai: (k * 0.13) % 1.5,                  // de 0 à 1,5 s
+}))
 </script>
 
 <template>
   <Teleport to="body">
     <div class="voile">
+      <span v-for="(c, k) in CONFETTIS" :key="k" class="confetti" aria-hidden="true"
+      :style="{ left: c.x + '%', background: c.couleur, '--duree': c.duree + 's', '--delai': c.delai + 's' }"></span>
       <div class="panneau fin" role="dialog" aria-modal="true" aria-labelledby="titre-fin">
-        <h2 id="titre-fin" class="titre" :data-texte="titre">{{ titre }}</h2>
+        <h2 id="titre-fin" class="titre anim-glitch" :data-texte="titre">{{ titre }}</h2>
         <p class="sous-titre">Le moins de têtes de bœuf l'emporte.</p>
 
         <ol class="podium">
@@ -42,15 +52,15 @@ const titre = computed(() => {
             <span class="medaille">{{ MEDAILLES[l.rang - 1] }}</span>
             <strong>{{ l.nom }}</strong>
             <span>{{ l.points }} têtes</span>
-            <div class="socle">{{ l.rang }}</div>
+            <div class="socle anim-podium" :style="{'--i': 3 - l.rang}">{{ l.rang }}</div>
           </li>
         </ol>
 
         <ol class="barres">
-          <li v-for="l in lignes" :key="l.position" class="barre" :class="{ 'barre--toi': l.toi }">
+          <li v-for="(l, index) in lignes" :key="l.position" class="barre" :class="{ 'barre--toi': l.toi }">
             <span class="rang">{{ l.rang }}</span>
             <span class="nom">{{ l.nom }}<small v-if="l.toi"> (toi)</small></span>
-            <span class="jauge"><span :style="{ width: `${(l.points / maxPoints) * 100}%` }"></span></span>
+            <span class="jauge"><span class="anim-barre" :style="{ width: `${(l.points / maxPoints) * 100}%`, '--i': index}"></span></span>
             <span class="points">{{ l.points }}</span>
           </li>
         </ol>
@@ -125,4 +135,8 @@ const titre = computed(() => {
 [data-theme="cyber"] .jauge { border-radius: 0; background: #0a0614; border: 1px solid var(--bord); }
 [data-theme="cyber"] .jauge span { border-radius: 0; background: var(--accent); box-shadow: 0 0 10px var(--accent); }
 [data-theme="cyber"] .barre--toi .jauge span { background: var(--accent-2); box-shadow: 0 0 10px var(--accent-2); }
+
+/* Les confettis : uniquement dans le thème clair */
+.confetti { position: absolute; top: 0; width: 10px; height: 14px; border: 2px solid var(--bord); border-radius: 3px; pointer-events: none; }
+[data-theme="cyber"] .confetti { display: none; }
 </style>

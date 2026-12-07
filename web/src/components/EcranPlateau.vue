@@ -1,5 +1,5 @@
 <script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
 import { etat } from '../etat.js'
 import { jouerCarte, choisirSerie, envoyer } from '../connexion.js'
 import CarteJeu from './CarteJeu.vue'
@@ -18,6 +18,7 @@ onMounted(() => {                       // quand l'écran apparaît
 })
 onUnmounted(() => {                     // quand il disparaît : on arrête le minuteur
   clearInterval(minuterie)
+  clearTimeout(minuterieAnnonce)
 })
 
 const secondes = computed(() => {
@@ -41,11 +42,30 @@ function tetesSerie(serie) {
 
 // Largeur de la jauge du minuteur, en %
 const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / etat.dureeDelai) * 100))
+
+const annonce = ref('')
+let minuterieAnnonce = null
+
+watch(() => etat.manche, (nouvelle, ancienne) => {
+  if (nouvelle > ancienne) {          // seulement quand la manche AUGMENTE (pas quand « Rejouer » la remet à 1)
+    annonce.value = `Manche ${nouvelle}`
+    clearTimeout(minuterieAnnonce)
+    minuterieAnnonce = setTimeout(() => { annonce.value = '' }, 1800)
+  }
+})
+
 </script>
 
 <template>
   <div class="plateau">
     <FinPartie v-if="etat.classement" />
+
+    <Transition name="annonce">
+      <div v-if="annonce && !etat.classement" class="annonce" role="status">
+        <strong>{{ annonce }}</strong>
+        <span>Nouvelle donne : 10 cartes chacun</span>
+      </div>
+    </Transition>
 
     <header class="barre">
       <span class="info">Salon {{ etat.numeroSalon }} · Manche {{ etat.manche }}</span>
@@ -62,7 +82,7 @@ const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / et
     </div>
 
     <div class="milieu">
-      <section class="tapis" aria-label="Séries">
+      <section class="tapis anim-tapis" aria-label="Séries">
         <div v-for="(serie, i) in etat.series" :key="i" class="serie">
           <div class="serie__titre">
             Série {{ i + 1 }}
@@ -134,6 +154,21 @@ const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / et
 
 .erreur { margin: 0; font-weight: 800; color: #E0342B; }
 
+/* L'annonce de la manche : au centre de l'écran, par-dessus le jeu */
+.annonce {
+  position: fixed; left: 50%; top: 40%; z-index: 50;
+  translate: -50% -50%;              /* centrage : la propriété translate, PAS transform */
+  pointer-events: none;               /* les clics passent à travers : elle ne bloque jamais le jeu */
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 14px 32px;
+  background: var(--alerte); color: #1A1230;
+  border: calc(var(--epaisseur) + 1px) solid var(--bord); border-radius: var(--rayon);
+  box-shadow: var(--ombre);
+}
+.annonce strong { font-family: var(--police-titre); font-size: 2.6em; line-height: 1; }
+.annonce span { font-weight: 800; }
+
+[data-theme="cyber"] .annonce { background: var(--panneau); color: var(--accent); border-color: var(--accent); box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 50%, transparent); text-transform: uppercase; }
 
 /* Cyberpunk : bandes sombres bordées de cyan au lieu d'un tapis */
 [data-theme="cyber"] .tapis { background: transparent; border: none; box-shadow: none; padding: 0; }
@@ -148,7 +183,7 @@ const jauge = computed(() => (secondes.value === null ? 0 : (secondes.value / et
 
   /* le titre de la série au-dessus, les 6 places sur UNE ligne en dessous */
   .serie { flex-wrap: wrap; gap: 4px 8px; padding: 8px; }
-  .serie__titre { width: auto; display: flex; align-items: baseline; gap: 8px; }
+  .serie__titre { width: auto; display:flex; align-items: baseline; gap: 8px; }
   .serie__titre small { display: inline; }
   .serie__cartes { flex-basis: 100%; flex-wrap: nowrap; }
   .emplacement { width: 44px; height: 62px; margin: 2px; border-width: 2px; border-radius: 8px; font-size: 0.8em; }
