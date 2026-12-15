@@ -502,8 +502,13 @@ public class Salon {
         return (int) Math.ceil(millisRestantes / 1000.0);
     }
 
+    // MODIF v5.2 : niveau affiché seulement s'il y a des bots
     public String decrire() {
-        return formaterQuantite(nbHumains, "humain") + ", " + formaterQuantite(nbBots, "bot") + ", " + "niveau " + niveauBots + ", seuil " + options.getSeuil() + ", variante : " + (options.estVarianteTactique() ? "oui" : "non");
+        String texte = formaterQuantite(nbHumains, "humain") + ", " + formaterQuantite(nbBots, "bot");
+        if (nbBots > 0) {
+            texte = texte + ", niveau " + niveauBots;
+        }
+        return texte + ", seuil " + options.getSeuil() + ", variante : " + (options.estVarianteTactique() ? "oui" : "non");
     }
 
     public synchronized String resumer() {
