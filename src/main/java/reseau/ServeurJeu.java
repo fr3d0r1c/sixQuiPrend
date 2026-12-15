@@ -97,6 +97,10 @@ public class ServeurJeu {
         if (salon.estAbandonne()) {
             salons.remove(salon.getId(), salon);
             salon.fermer();
+            // MODIF v5.2 : plus aucun salon : on repart du numéro 1
+            if (salons.isEmpty()) {
+                prochainId = 1;
+            }
             diffuserSalons();
             return true;
         }
