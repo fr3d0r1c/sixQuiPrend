@@ -83,6 +83,7 @@ function ouvrir(nom) {
 /* L'onglet Partie : un style par type de ligne */
 .ligne--manche { margin-top: 6px; text-align: center; font-family: var(--police-titre); color: var(--accent); }
 .ligne--tour { text-align: center; font-size: 0.8em; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--texte-doux); }
+.ligne--arrivee { font-style: italic; font-weight: 750; color: var(--accent-2); }
 .ligne--pose { font-weight: 700; }
 .ligne--ramasse { font-weight: 800; color: #B23A2E; }
 
@@ -103,5 +104,6 @@ input { flex-grow: 1; min-width: 0; min-height: 44px; box-sizing: border-box; pa
 [data-theme="cyber"] .onglet { border-radius: 0; }
 [data-theme="cyber"] .onglet[aria-selected="true"] { background: transparent; color: var(--accent); border-color: var(--accent); box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 40%, transparent); }
 [data-theme="cyber"] .ligne--ramasse { color: var(--accent-2); }
-[data-theme="cyber"] .bulle { border-radius: 0; border-left: 2px solid var(--accent-2); }
+[data-theme="cyber"] .bulle { border-radius: 0; border-left: 2px solid var(--accent); }
+[data-theme="cyber"] .ligne--arrivee { color: var(--accent); }
 </style>

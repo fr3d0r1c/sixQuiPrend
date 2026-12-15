@@ -92,6 +92,10 @@
 [data-theme="cyber"] .points span { animation: cyber-curseur 1s steps(1, end) infinite; }
 [data-theme] .points span         { animation-delay: calc(var(--i, 0) * 150ms); }
 
+/* v5.2 : un joueur arrive à la table */
+[data-theme="clair"] .rang-enter-active { animation: clair-pop 0.4s ease-out both; }
+[data-theme="cyber"] .rang-enter-active { animation: cyber-imprime 0.4s ease-out both; }
+
 /* ===== Accessibilité : le système demande moins d'animations ===== */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

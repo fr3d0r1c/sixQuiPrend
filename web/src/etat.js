@@ -83,9 +83,17 @@ export function traiter(ligne) {
     case 'BIENVENUE':
       etat.maPosition = decoderValeurs(d)[0]
       break
-    case 'JOUEURS':
-      etat.noms = decoderJoueurs(d)
+    case 'JOUEURS': {
+      const anciens = etat.noms
+      const nouveaux = decoderJoueurs(d)
+      if (anciens.length > 0) {
+        for (let i = anciens.length; i < nouveaux.length; i++) {
+          ajouterHistorique('arrivee', `${nouveaux[i]} rejoint la table`)
+        }
+      }
+      etat.noms = nouveaux
       break
+    }
     case 'MAIN':
       etat.main = decoderValeurs(d)
       etat.attente = 0
