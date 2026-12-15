@@ -131,7 +131,7 @@ function partieRapide() {
             <small>
               {{(formulaire.bots > 0 ? formulaire.niveau + ' · ' : '')}} seuil {{ formulaire.seuil }}{{ formulaire.variante ? ' · variante' : '' }}</small>
           </summary>
-          <fieldset class="niveaux">
+          <fieldset class="niveaux" :style="{ '--i': 0 }">
             <legend>Niveau des bots</legend>
             <button v-for="n in NIVEAUX" :key="n" type="button" class="niveau"
                     :aria-pressed="formulaire.niveau === n" @click="formulaire.niveau = n">
@@ -139,12 +139,12 @@ function partieRapide() {
             </button>
           </fieldset>
 
-          <label class="seuil">
+          <label class="seuil" :style="{ '--i': 1 }">
             Seuil de fin : <strong>{{ formulaire.seuil }} points</strong>
             <input type="range" min="10" max="200" step="2" v-model.number="formulaire.seuil" />
           </label>
 
-          <label class="variante">
+          <label class="variante" :style="{ '--i': 2 }">
             <input type="checkbox" v-model="formulaire.variante" />
             Variante tactique (moins de cartes)
           </label>
