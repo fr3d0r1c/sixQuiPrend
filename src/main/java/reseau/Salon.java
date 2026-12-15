@@ -123,7 +123,7 @@ public class Salon {
         client.envoyer("BIENVENUE " + jeu.positionDe(joueur));
         donnerJeton(client, joueur);
 
-        // MODIF v5.2 : chaque arrivé met à jour les noms chez tout le salon. 
+        // MODIF v5.2 : chaque arrivée met à jour les noms chez tout le salon. 
         diffuser(Protocole.encoderJoueurs(jeu));
 
         // 3. le dernier humain attendu est arrivé : on complète avec les bots, puis on prévient tout le monde
@@ -503,7 +503,7 @@ public class Salon {
     }
 
     public String decrire() {
-        return nbHumains + " humains, " + nbBots + " bots, " + "niveau " + niveauBots + ", seuil " + options.getSeuil() + ", variante : " + (options.estVarianteTactique() ? "oui" : "non");
+        return formaterQuantite(nbHumains, "humain") + ", " + formaterQuantite(nbBots, "bot") + ", " + "niveau " + niveauBots + ", seuil " + options.getSeuil() + ", variante : " + (options.estVarianteTactique() ? "oui" : "non");
     }
 
     public synchronized String resumer() {
@@ -545,5 +545,10 @@ public class Salon {
 
     private boolean reservationValable(long limite) {
         return System.currentTimeMillis() < limite;
+    }
+
+    // MODIF v5.2 : Mise en place d'une méthode privee pour avoir le bonn mots pour la bonne quantité
+    private static String formaterQuantite(int nombre, String mot) {
+        return nombre + " " + mot + (nombre > 1 ? "s" : "");
     }
 }
