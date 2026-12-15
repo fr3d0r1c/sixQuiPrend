@@ -121,16 +121,19 @@ public class Salon {
         client.setJoueur(joueur);
         client.envoyer("SALON " + id);
         client.envoyer("BIENVENUE " + jeu.positionDe(joueur));
-
         donnerJeton(client, joueur);
+
+        // MODIF v5.2 : chaque arrivé met à jour les noms chez tout le salon. 
+        diffuser(Protocole.encoderJoueurs(jeu));
 
         // 3. le dernier humain attendu est arrivé : on complète avec les bots, puis on prévient tout le monde
         if (jeu.getNombreJoueurs() == nbHumains) {
             for (int i = 1; i <= nbBots; i++) {
                 jeu.ajouterJoueur(new Joueur("Bot " + i, true, niveauBots));
             }
+            // liste complète, bots compris
             diffuser(Protocole.encoderJoueurs(jeu));
-             demarrerManche();
+            demarrerManche();
         }
     }
 
