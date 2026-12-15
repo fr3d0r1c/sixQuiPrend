@@ -12,7 +12,7 @@ Ce projet a été réalisé dans le cadre du cours de programmation orientée ob
 - La **V2** ajoute quatre niveaux de bots avec un benchmark, une **interface graphique JavaFX** animée, et un **mode multijoueur en ligne** (client-serveur en TCP, jouable entre plusieurs PC).
 - La **V3** ajoute un bot **EXPERT** qui simule la suite de la manche (méthode de Monte-Carlo), des **options de partie** (seuil de fin, variante tactique, niveau des bots en ligne), du **confort de jeu** (historique, glisser-déposer, sons), des **statistiques sauvegardées** d'une partie à l'autre, et un **jeu en ligne complet** : chat, délai de jeu avec compte à rebours, et bouton « Rejouer » sans relancer le serveur.
 - La **V4** industrialise le projet : construction avec **Maven**, tests **JUnit** lancés par une **intégration continue**, **salons** pour plusieurs parties en même temps, **reconnexion** après une coupure, serveur **hébergé avec Docker** sur un homelab, **sécurisé**, et ouvert à Internet avec Tailscale Funnel.
-- La **V5** ajoute un **client web en Vue.js** : on joue depuis un simple navigateur, sur ordinateur ou sur téléphone, sans rien installer, contre les mêmes joueurs que le client JavaFX. Le site a **deux thèmes** (clair et cyberpunk), un écran des **règles**, un **classement en direct**, et il est publié en **HTTPS**. La **V5.1** l'anime : chaque thème a ses propres mouvements, de la distribution des cartes jusqu'au podium final.
+- La **V5** ajoute un **client web en Vue.js** : on joue depuis un simple navigateur, sur ordinateur ou sur téléphone, sans rien installer, contre les mêmes joueurs que le client JavaFX. Le site a **deux thèmes** (clair et cyberpunk), un écran des **règles**, un **classement en direct**, et il est publié en **HTTPS**. La **V5.1** l'anime : chaque thème a ses propres mouvements, de la distribution des cartes jusqu'au podium final. La **V5.2** corrige les retours des premiers testeurs : les vrais pseudos dès l'attente, un bandeau « En attente de N joueurs », un bouton pour se déconnecter, des options de création repliées, et de nouvelles animations.
 
 ![Une partie en ligne](docs/partie-en-ligne.png)
 
@@ -78,9 +78,9 @@ Le client web joue **en ligne uniquement** : il se connecte au même serveur que
 ### Les écrans
 
 - **La connexion** : une accroche (un éventail de cartes, les atouts du jeu) et le choix du pseudo. Les erreurs du serveur (« Nom déjà pris »…) s'affichent dans le formulaire, sans effacer ce qui a été tapé.
-- **Le hall** : trois grosses actions (**Partie rapide** contre 3 bots de niveau Moyen, **Entre amis** qui descend jusqu'au formulaire de création, **Nouveau ici ?** qui ouvre les règles), la liste des salons mise à jour en direct (sièges occupés, « En attente » ou « Partie en cours », bouton grisé « Complet »), et la création d'un salon. Les compteurs d'humains et de bots sont bornés, et le bouton « Créer » reste grisé tant que la table n'est pas valide, avec les **mêmes règles que le serveur** (au moins 1 humain, 2 à 10 joueurs) : le serveur revérifie de toute façon.
-- **Le plateau** : les quatre séries sur un tapis, avec les emplacements vides et la 6e place signalée en rouge, le nombre de têtes de chaque série, la consigne (« À toi de jouer ! », « Ta carte est trop petite : choisis la série à ramasser »…), le compte à rebours avec sa jauge (rouge sous 5 secondes), et la main, **collée en bas de l'écran** (`position: sticky`) pour rester visible même quand on fait défiler la page. Au début de chaque nouvelle manche, une annonce « Manche 2 » apparaît au centre pendant deux secondes.
-- **L'historique et le chat** : un seul panneau à deux **onglets**, « Partie » (les tours, les poses et les ramassages) et « Chat ». Quand un message arrive pendant qu'on regarde la partie, un compteur de messages non lus s'affiche sur l'onglet « Chat ». Les deux listes restent en mémoire quand on change d'onglet : on retrouve le chat là où on l'avait laissé. Le chat est vidé en revenant au hall, mais pas quand on rejoue avec les mêmes joueurs.
+- **Le hall** : trois grosses actions (**Partie rapide** contre 3 bots de niveau Moyen, **Entre amis** qui descend jusqu'au formulaire de création, **Nouveau ici ?** qui ouvre les règles), la liste des salons mise à jour en direct (sièges occupés, « En attente » ou « Partie en cours », bouton grisé « Complet »), et la création d'un salon. Le niveau des bots, le seuil et la variante sont **repliés** sous « Options avancées » (un `<details>`), avec un résumé des valeurs choisies (« MOYEN · seuil 66 ») : on crée une table en deux clics, et on ne déplie que si on veut changer les règles. Un bouton **Se déconnecter** ramène à l'écran de connexion pour changer de pseudo. Les compteurs d'humains et de bots sont bornés, et le bouton « Créer » reste grisé tant que la table n'est pas valide, avec les **mêmes règles que le serveur** (au moins 1 humain, 2 à 10 joueurs) : le serveur revérifie de toute façon.
+- **Le plateau** : les quatre séries sur un tapis, avec les emplacements vides et la 6e place signalée en rouge, le nombre de têtes de chaque série, la consigne (« À toi de jouer ! », « Ta carte est trop petite : choisis la série à ramasser »…), le compte à rebours avec sa jauge (rouge sous 5 secondes), et la main, **collée en bas de l'écran** (`position: sticky`) pour rester visible même quand on fait défiler la page. Au début de chaque nouvelle manche, une annonce « Manche 2 » apparaît au centre pendant deux secondes. Tant que la table n'est pas complète, la consigne indique « La partie démarre dès que la table est complète » et un **bandeau** affiche le nombre de joueurs encore attendus (« En attente de 1 joueur… »), mis à jour à chaque arrivée.
+- **L'historique et le chat** : un seul panneau à deux **onglets**, « Partie » (les arrivées à la table, les tours, les poses et les ramassages) et « Chat ». Quand un message arrive pendant qu'on regarde la partie, un compteur de messages non lus s'affiche sur l'onglet « Chat ». Les deux listes restent en mémoire quand on change d'onglet : on retrouve le chat là où on l'avait laissé. Le chat est vidé en revenant au hall, mais pas quand on rejoue avec les mêmes joueurs.
 - **Le classement en direct** : à chaque message `SCORES`, les joueurs sont reclassés selon leurs têtes **déjà comptées et celles de la manche en cours**. Les ex aequo partagent leur rang, et une flèche (▲ +1, ▼ -2) montre qui vient de gagner ou de perdre des places. Les flèches ne changent que lorsqu'un rang change vraiment.
 - **La fin de partie** : une fenêtre par-dessus le plateau, avec le classement final, des barres proportionnelles aux têtes, « Victoire ! », « Alice gagne ! » ou « Égalité ! », et les boutons **Rejouer** et **Retour au hall**.
 - **Les règles** : une fenêtre accessible de partout (bouton « Règles » de l'en-tête), avec un exemple de carte pour chaque nombre de têtes. Elle s'ouvre **par-dessus** l'écran en cours : en pleine partie, le plateau continue de vivre derrière, et l'arrivée d'un message du serveur ne la ferme pas. Elle se ferme avec le bouton, la touche Échap ou un clic à côté.
@@ -125,6 +125,16 @@ Chaque moment du jeu a **deux animations**, une par thème : le thème clair reb
 | Un changement de place au classement | les lignes glissent avec un petit rebond | les lignes sautent par à-coups |
 | L'annonce d'une nouvelle manche | un coup de tampon | un écran qui s'allume |
 | La fin de la partie | des confettis, puis le podium qui monte (3e, 2e, puis 1er) | le titre « glitch », et les barres qui se remplissent l'une après l'autre |
+
+**Ajouts de la V5.2 :**
+
+| Moment | Clair | Cyberpunk |
+| --- | --- | --- |
+| L'attente des joueurs (« En attente de 1 joueur… ») | les trois points sautillent l'un après l'autre | les points clignotent comme un curseur de terminal |
+| Un joueur arrive à la table | sa ligne gonfle dans le classement | sa ligne s'imprime dans le classement |
+| L'ouverture des options avancées | les trois réglages montent l'un après l'autre | les trois réglages glissent en se dévoilant |
+
+Ces trois animations **réutilisent les mouvements existants** (`clair-pop`, `cyber-imprime`, `clair-entree`, `cyber-glisse`) : seuls `clair-points` et `cyber-curseur` sont nouveaux. Deux détails : un `<span>` est un élément *en ligne*, sur lequel `transform` n'a aucun effet, d'où le `display: inline-block` des points ; et seule l'**ouverture** des options est animée. À la fermeture, le navigateur retire l'attribut `open` et cache le contenu au même instant : il ne reste rien à animer.
 
 **Comment c'est organisé.** Toutes les animations sont dans **un seul fichier**, `styles/animations.css`, chargé après les thèmes. Il définit les mouvements (`@keyframes clair-…` et `cyber-…`), et des classes au nom neutre (`anim-titre`, `anim-entree`, `anim-alerte`…). Chaque classe a une règle par thème, `[data-theme="clair"] .anim-titre` et `[data-theme="cyber"] .anim-titre` : les composants posent seulement la classe, sans savoir quel thème est actif. Changer de thème change donc aussi les animations, sans toucher au code des composants.
 
@@ -372,7 +382,9 @@ socket.startHandshake();                                  // la négociation tou
 
 **La preuve.** Se connecter en TLS à `100.114.54.57:8443` atteint le bon serveur, avec un certificat valide… mais établi pour le nom `homelab.tailef9dea.ts.net`, pas pour cette adresse IP. Le client refuse : « Connexion sécurisée impossible : (certificate_unknown) No subject alternative names matching IP address 100.114.54.57 found ». Une erreur de sécurité est attrapée à part (`SSLException`, avant `IOException`), pour que le joueur sache que le serveur répond mais que la connexion a été refusée par prudence, et non simplement qu'il est « injoignable ».
 
-**Tests réalisés :** une partie jouée à travers le Funnel, **avec Tailscale éteint** sur le PC du joueur (la preuve que l'accès est vraiment public) ; l'unicité des pseudos à travers Internet ; et le refus d'un certificat qui ne correspond pas au nom demandé. Pour le site (5.7) : une partie complète jouée depuis un téléphone **en 4G, Tailscale éteint et Wi-Fi coupé**, contre un PC connecté à l'adresse interne, avec le cadenas et sans alerte de certificat.
+**Tests réalisés :** une partie jouée à travers le Funnel, **avec Tailscale éteint** sur le PC du joueur (la preuve que l'accès est vraiment public) ; l'unicité des pseudos à travers Internet ; et le refus d'un certificat qui ne correspond pas au nom demandé. Pour le site (5.7) : une partie complète jouée depuis un téléphone **en 4G, Tailscale éteint et Wi-Fi coupé**, contre un PC connecté à l'adresse interne, avec le cadenas et sans alerte de certificat. Pour la V5.1 : une partie avec un camarade, **depuis son téléphone en partage de connexion**.
+
+**Un réseau peut bloquer le port 10000.** Sur le Wi-Fi de l'esaip, l'adresse publique ne répond pas : le réseau de l'école ne laisse passer que les ports web habituels, et le 10000 n'en fait pas partie. Le problème vient du réseau du joueur, pas du serveur : en 4G ou en partage de connexion, le site fonctionne. Libérer le 443 pour le site (aujourd'hui pris par Caddy) réglerait ce cas.
 
 **Limites connues :**
 
@@ -415,7 +427,11 @@ C'était grave : avec 5 salons au maximum, cinq parties terminées de cette faç
 
 **Pas de thread oublié.** Chaque salon a son propre minuteur (un `ScheduledExecutorService`, donc un thread). Le retirer de la liste ne l'arrête pas : à la suppression, `fermer()` appelle `minuteur.shutdown()`. Sans ça, chaque salon créé puis supprimé laisserait un thread inutile derrière lui.
 
-**Une limite connue.** Entre `REJOINDRE` et le début de la partie, le joueur attend dans l'écran du hall, avec le message « Salon 2 : en attente des autres joueurs… ». Le client web affiche déjà le plateau, avec la consigne « En attente des autres joueurs… » et le bouton « Quitter le salon ». Il ne montre pas encore la liste des joueurs déjà arrivés : le serveur n'envoie `JOUEURS` qu'au démarrage de la partie.
+**L'attente avant la partie (corrigée en V5.2).** Entre `REJOINDRE` et le début de la partie, le client JavaFX attend dans l'écran du hall, avec le message « Salon 2 : en attente des autres joueurs… », et le client web affiche déjà le plateau. Jusqu'à la V5.1, le serveur n'envoyait `JOUEURS` **qu'au démarrage** de la partie : pendant l'attente, personne ne connaissait le nom des autres, et un camarade testeur a vu ses messages signés « Joueur 0 » dans le chat. Désormais, **chaque arrivée** diffuse `JOUEURS` à tout le salon (pas seulement au nouveau venu : ceux déjà présents doivent apprendre son nom), puis `ATTENTE` avec le nombre d'humains qui manquent. Une seconde liste `JOUEURS`, bots compris, part au démarrage.
+
+**Se déconnecter sans nouvelle commande.** Le bouton « Se déconnecter » du site ferme simplement la WebSocket (`ws.close()`) et vide le `sessionStorage` (jeton et pseudo). Côté serveur, rien n'a changé : la fermeture d'une connexion appelait déjà `ServeurJeu.retirer()`, qui libère le pseudo. Une commande `DECONNEXION` aurait fait exactement la même chose, avec une commande de plus à tester et à sécuriser. Côté client, un drapeau `fermetureVoulue` évite d'afficher « Connexion au serveur perdue » : il est remis à zéro **dans** `onclose`, car `ws.close()` est asynchrone et l'événement arrive plus tard.
+
+**La numérotation des salons.** Quand le dernier salon ferme, le compteur repart de 1 : le salon suivant s'appelle « Salon 1 », et non « Salon 347 » après quelques jours. Le compteur n'est remis à zéro **que** s'il ne reste aucun salon : avec un salon 2 encore ouvert, repartir de 1 finirait par recréer un « Salon 2 », qui écraserait le premier dans la `Map` des salons.
 
 ### Pendant la partie en ligne
 
@@ -574,7 +590,8 @@ Les messages sont des lignes de texte, **les mêmes pour tous les clients** : en
 | `SALON <numéro>` | `SALON 3` | tu entres dans ce salon (après `CREER`, `REJOINDRE` ou `RETOUR`) |
 | `BIENVENUE <position>` | `BIENVENUE 1` | ta place dans la partie est acceptée, voici ta position |
 | `JETON <jeton>` | `JETON 3f2a…` | ton jeton secret, à garder pour revenir après une déconnexion (un nouveau est envoyé à chaque retour et à chaque nouvelle partie) |
-| `JOUEURS <nom>;<nom>;…` | `JOUEURS Fred;Alice;Bot 1` | les noms des joueurs, dans l'ordre des positions |
+| `JOUEURS <nom>;<nom>;…` | `JOUEURS Fred;Alice;Bot 1` | les noms des joueurs, dans l'ordre des positions. Envoyé à tout le salon à **chaque arrivée**, puis au démarrage (bots compris) |
+| `ATTENTE <manquants>` | `ATTENTE 1` | la table n'est pas encore complète : il manque ce nombre d'humains (V5.2). Les clients qui ne le connaissent pas l'ignorent |
 | `MAIN <v> <v> …` | `MAIN 3 15 27 42` | ta main (renvoyée après chaque carte jouée) |
 | `SERIES <cartes>\|<cartes>\|…` | `SERIES 10,22\|30\|45,47\|90` | les quatre séries |
 | `SCORES <total>,<pile>\|…` | `SCORES 12,3\|8,0\|15,5` | pour chaque joueur, ses têtes des manches précédentes et celles ramassées dans la manche en cours |
@@ -818,7 +835,7 @@ Le site a ses propres tests, écrits avec **Vitest** et lancés dans le dossier 
 npm run test:unit -- --run
 ```
 
-Le `--` transmet `--run` à Vitest et non à npm : les tests se lancent une fois, puis la commande se termine, au lieu de surveiller les fichiers.
+Le `--` transmet `--run` à Vitest et non à npm : les tests se lancent une fois, puis la commande se termine, au lieu de surveiller les fichiers. **Dans PowerShell**, le `--` est lui-même un mot réservé, et il est mangé avant d'arriver à npm (« Unknown cli flag: --run ») : il faut l'écrire entre guillemets, `npm run test:unit '--' --run`, ou appeler Vitest directement avec `npx vitest run`.
 
 | Fichier | Tests | Ce qui est testé |
 | --- | --- | --- |
@@ -886,4 +903,12 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - **5.8b** : les **listes animées** avec `<TransitionGroup>` : la distribution de la main, les cartes posées et ramassées, les changements de place au classement. La main reste collée en bas de l'écran ;
   - **5.8c** : l'entrée dans une partie, l'**annonce des manches**, et la fin de partie (confettis et podium en clair, titre glitch et barres en cyberpunk) ;
   - et partout, le respect du réglage « réduire les animations » du système (`prefers-reduced-motion`).
+- **v5.2** (tag git `v5.2`) : les **retours des premiers testeurs** et des finitions :
+  - les **vrais pseudos pendant l'attente** : `JOUEURS` est diffusé à chaque arrivée (avant, le chat affichait « Joueur 0 ») ;
+  - un **bandeau « En attente de N joueurs »**, grâce au nouveau message `ATTENTE`, et une consigne qui explique quand la partie démarre ;
+  - un bouton **Se déconnecter** dans le hall (fermeture de la WebSocket, `sessionStorage` vidé), sans nouvelle commande côté serveur ;
+  - les **options avancées repliées** dans la création de salon, avec un résumé des valeurs choisies ;
+  - trois **animations** de plus : les points de l'attente, l'arrivée d'un joueur (classement et historique), l'ouverture des options ;
+  - côté serveur : le **pluriel** dans les logs (« 1 humain, 0 bot »), le niveau des bots affiché seulement s'il y en a, le **compteur de salons** remis à 1 quand plus aucun salon n'est ouvert, et l'avertissement **SLF4J** supprimé (`slf4j-simple`, à la même version que le `slf4j-api` de Java-WebSocket) ;
+  - côté site : les mêmes corrections de pluriel sur les pastilles des salons (« 0 bot », sans niveau).
  
