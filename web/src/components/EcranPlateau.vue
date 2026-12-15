@@ -32,7 +32,8 @@ const consigne = computed(() => {
   if (etat.doisChoisirSerie) return 'Ta carte est trop petite : choisis la série à ramasser'
   if (etat.quiChoisit !== -1) return `${etat.noms[etat.quiChoisit]} choisit une série à ramasser…`
   if (etat.monTour) return 'À toi de jouer !'
-  return 'En attente des autres joueurs…'
+  if (etat.attente > 0) return 'La partie démarre dès que la table est complète'
+  return 'En attente des autres joueurs...'
 })
 
 // Nombre total de têtes d'une série
@@ -80,6 +81,10 @@ watch(() => etat.manche, (nouvelle, ancienne) => {
     <div :key="consigne" class="consigne" :class="{ 'consigne--active': etat.monTour || etat.doisChoisirSerie, 'anim-titre': etat.monTour || etat.doisChoisirSerie }">
       {{ consigne }}
     </div>
+
+    <p v-if="etat.attente > 0" class="info attente" role="status">
+      En attente de {{ etat.attente }} joueur{{ etat.attente > 1 ? 's' : '' }}<span class="points"><span :style="{ '--i': 0 }">.</span><span :style="{ '--i': 1 }">.</span><span :style="{ '--i': 2 }">.</span></span>
+    </p>
 
     <div class="milieu">
       <section class="tapis anim-tapis" aria-label="Séries">
@@ -153,6 +158,8 @@ watch(() => etat.manche, (nouvelle, ancienne) => {
 .main__cartes { display: flex; flex-wrap: wrap; padding-top: 12px; }
 
 .erreur { margin: 0; font-weight: 800; color: #E0342B; }
+
+.attente { margin: 0; align-self: baseline; }
 
 /* L'annonce de la manche : au centre de l'écran, par-dessus le jeu */
 .annonce {

@@ -126,6 +126,12 @@ public class Salon {
         // MODIF v5.2 : chaque arrivée met à jour les noms chez tout le salon. 
         diffuser(Protocole.encoderJoueurs(jeu));
 
+        // MODIF v5.2 : calcul le nombre de joueurs manquants
+        int manquants = nbHumains - jeu.getNombreJoueurs();
+        if (manquants > 0) {
+            diffuser("ATTENTE " + manquants);
+        }
+
         // 3. le dernier humain attendu est arrivé : on complète avec les bots, puis on prévient tout le monde
         if (jeu.getNombreJoueurs() == nbHumains) {
             for (int i = 1; i <= nbBots; i++) {

@@ -31,7 +31,8 @@ export const etat = reactive({
   mouvements: [],
   dureeDelai: 30,
   regles: false,
-  chat: []
+  chat: [],
+  attente: 0
 })
 
 function reinitialiserPartie() {
@@ -65,6 +66,7 @@ export function traiter(ligne) {
       etat.jeton = null
       etat.numeroSalon = null
       etat.chat = []
+      etat.attente = 0
       break
     case 'SALONS':
       etat.salons = decoderSalons(d)
@@ -86,6 +88,7 @@ export function traiter(ligne) {
       break
     case 'MAIN':
       etat.main = decoderValeurs(d)
+      etat.attente = 0
       break
     case 'SERIES':
       etat.series = decoderSeries(d)
@@ -160,6 +163,9 @@ export function traiter(ligne) {
       etat.monTour = false
       etat.finDelai = 0
       ajouterHistorique('manche', 'Fin de la partie')
+      break
+    case 'ATTENTE':
+      etat.attente = decoderValeurs(d)[0]
       break
     default:
       console.log('non géré :', ligne)
