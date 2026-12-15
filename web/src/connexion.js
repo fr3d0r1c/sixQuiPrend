@@ -5,6 +5,7 @@ const CLE_PSEUDO = 'sixquiprend.pseudo'
 
 let ws = null  // la WebSocket, partagée par tout le fichier
 let enReprise = false   // vrai entre l'envoi de RETOUR et la 1re réponse du serveur
+let fermetureVoulue = false // MODIF v5.2 : vrai quand c'est le joueur qui ferme (pas d'erreru à afficher)
 
 function urlServeur() {
   const configuree = import.meta.env.VITE_WS_URL
@@ -56,7 +57,10 @@ function ouvrir(premierMessage) {
   ws.onclose = () => { 
     ws = null
     etat.ecran = 'connexion'
-    etat.erreur = 'Connexion au serveur perdue'
+    if (!fermetureVoulue) {
+      etat.erreur = 'Connexion au serveur perdue'
+    }
+    fermetureVoulue = false
   }
 }
 
@@ -99,4 +103,14 @@ export function envoyerChat(texte) {
 export function rejouer() {
   envoyer('REJOUER')
   etat.pretARejouer = true
+}
+
+export function seDeconnecter() {
+  fermetureVoulue = true
+  ecrire(CLE_JETON, null)
+  ecrire(CLE_PSEUDO, null)
+  etat.pseudo = ''
+  if (ws !== null) {
+    ws.close()
+  }
 }

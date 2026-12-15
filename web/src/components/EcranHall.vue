@@ -1,7 +1,7 @@
 <script setup>
 import { computed, reactive } from 'vue'
 import { etat } from '../etat.js'
-import { envoyer } from '../connexion.js'
+import { envoyer, seDeconnecter } from '../connexion.js'
 
 const MAX_SALONS = 5                     // la même limite que ServeurJeu.MAX_SALONS
 const NIVEAUX = ['ALEATOIRE', 'FACILE', 'MOYEN', 'DIFFICILE', 'EXPERT']
@@ -50,6 +50,7 @@ function partieRapide() {
 <template>
   <div class="hall">
     <h2 class="bienvenue anim-titre">Bienvenue {{ etat.pseudo }} !</h2>
+    <button class="bouton" @click="seDeconnecter">Se déconnecter</button>
 
     <div class="actions">
       <button class="action action--rapide" @click="partieRapide">

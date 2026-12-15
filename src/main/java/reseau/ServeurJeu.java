@@ -59,7 +59,7 @@ public class ServeurJeu {
     public synchronized void recevoir(ClientJeu client, String ligne) {
         String commande = Protocole.commande(ligne);
         String donnees = Protocole.donnees(ligne);
-        
+
         if (client.getSalon() != null) {
             if (commande.equals("QUITTER")) {
                 traiterQuitter(client);
