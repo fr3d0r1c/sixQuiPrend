@@ -49,8 +49,10 @@ function partieRapide() {
 
 <template>
   <div class="hall">
-    <h2 class="bienvenue anim-titre">Bienvenue {{ etat.pseudo }} !</h2>
-    <button class="bouton" @click="seDeconnecter">Se déconnecter</button>
+    <div class="entete-hall">
+      <h2 class="bienvenue anim-titre">Bienvenue {{ etat.pseudo }} !</h2>
+      <button class="bouton" @click="seDeconnecter">Se déconnecter</button>
+    </div>
 
     <div class="actions">
       <button class="action action--rapide" @click="partieRapide">
@@ -86,7 +88,7 @@ function partieRapide() {
               <span>{{ s.presents }}/{{ s.places }} joueurs</span>
             </span>
             <span class="pastilles">
-              <span>{{ s.bots }} bots · {{ s.niveau }}</span>
+              <span>{{ s.bots }} bot{{ s.bots > 1 ? 's' : '' }} {{ s.bots > 0 ? ' · ' + s.niveau : '' }}</span>
               <span>seuil {{ s.seuil }}</span>
               <span v-if="s.variante">variante tactique</span>
             </span>
@@ -123,23 +125,30 @@ function partieRapide() {
           </div>
         </div>
 
-        <fieldset class="niveaux">
-          <legend>Niveau des bots</legend>
-          <button v-for="n in NIVEAUX" :key="n" type="button" class="niveau"
-                  :aria-pressed="formulaire.niveau === n" @click="formulaire.niveau = n">
-            {{ n }}
-          </button>
-        </fieldset>
+        <details>
+          <summary>
+            Options avancées
+            <small>
+              {{(formulaire.bots > 0 ? formulaire.niveau + ' · ' : '')}} seuil {{ formulaire.seuil }}{{ formulaire.variante ? ' · variante' : '' }}</small>
+          </summary>
+          <fieldset class="niveaux">
+            <legend>Niveau des bots</legend>
+            <button v-for="n in NIVEAUX" :key="n" type="button" class="niveau"
+                    :aria-pressed="formulaire.niveau === n" @click="formulaire.niveau = n">
+              {{ n }}
+            </button>
+          </fieldset>
 
-        <label class="seuil">
-          Seuil de fin : <strong>{{ formulaire.seuil }} points</strong>
-          <input type="range" min="10" max="200" step="2" v-model.number="formulaire.seuil" />
-        </label>
+          <label class="seuil">
+            Seuil de fin : <strong>{{ formulaire.seuil }} points</strong>
+            <input type="range" min="10" max="200" step="2" v-model.number="formulaire.seuil" />
+          </label>
 
-        <label class="variante">
-          <input type="checkbox" v-model="formulaire.variante" />
-          Variante tactique (moins de cartes)
-        </label>
+          <label class="variante">
+            <input type="checkbox" v-model="formulaire.variante" />
+            Variante tactique (moins de cartes)
+          </label>
+        </details>
 
         <button type="submit" class="bouton bouton--principal" :disabled="!valide || libres <= 0">Créer le salon</button>
         <p v-if="!valide" class="aide">1 humain minimum, 2 à 10 joueurs au total.</p>
@@ -217,6 +226,10 @@ function partieRapide() {
 .aide { margin: 0; color: var(--texte-doux); font-size: 0.85em; }
 .erreur { margin: 0; color: #E0342B; font-weight: 800; }
 .action--regles { background: var(--carte-7); }
+details { display: flex; flex-direction: column; gap: 16px; }
+summary {cursor: pointer;}
+.entete-hall { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+
 
 /* Cyberpunk : actions en néon sur fond sombre */
 [data-theme="cyber"] .action { background: var(--panneau); color: var(--texte); }
