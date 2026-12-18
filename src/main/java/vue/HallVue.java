@@ -41,6 +41,8 @@ public class HallVue extends VBox {
         niveau.getItems().addAll(TypeBot.values());
         niveau.setValue(TypeBot.MOYEN);
         Spinner<Integer> spinnerSeuil = new Spinner<>(OptionsPartie.SEUIL_MIN, OptionsPartie.SEUIL_MAX, OptionsPartie.SEUIL_DEFAUT, 5);
+        Spinner<Integer> spinnerDelaiCarte = new Spinner<>(OptionsPartie.DELAI_CARTE_MIN, OptionsPartie.DELAI_CARTE_MAX, OptionsPartie.DELAI_CARTE_DEFAUT, 5);
+        Spinner<Integer> spinnerDelaiSerie = new Spinner<>(OptionsPartie.DELAI_SERIE_MIN, OptionsPartie.DELAI_SERIE_MAX, OptionsPartie.DELAI_SERIE_DEFAUT, 5);
         CheckBox caseVariante = new CheckBox("Variante tactique (moins de cartes)");
 
         getStyleClass().add("texte-table");
@@ -48,12 +50,12 @@ public class HallVue extends VBox {
 
         Button boutonCreer = new Button("Créer un salon");
         boutonCreer.setOnAction(e -> {
-            String commande = "CREER humains=" + humains.getValue() + " bots=" + bots.getValue() + " niveau=" + niveau.getValue() + " seuil=" + spinnerSeuil.getValue() + " variante=" + (caseVariante.isSelected() ? "oui" : "non");
+            String commande = "CREER humains=" + humains.getValue() + " bots=" + bots.getValue() + " niveau=" + niveau.getValue() + " seuil=" + spinnerSeuil.getValue() + " variante=" + (caseVariante.isSelected() ? "oui" : "non") + " delaicarte=" + spinnerDelaiCarte.getValue() + " delaiserie=" + spinnerDelaiSerie.getValue();
             creer.accept(commande);
         });
 
         HBox ligneJoueurs = new HBox(10, etiquette("Humains"), humains, etiquette("Bots"), bots);
-        HBox ligneRegles  = new HBox(10, etiquette("Niveau"), niveau, etiquette("Seuil"), spinnerSeuil, caseVariante);
+        HBox ligneRegles  = new HBox(10, etiquette("Niveau"), niveau, etiquette("Seuil"), spinnerSeuil,  etiquette("Délai Carte"), spinnerDelaiCarte, etiquette("Délai Série"), spinnerDelaiSerie, caseVariante);
 
         this.getChildren().addAll(titre, liste, boutonRejoindre, ligneJoueurs, ligneRegles, boutonCreer, message);
         this.setSpacing(15);

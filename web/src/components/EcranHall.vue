@@ -4,6 +4,8 @@ import { etat } from '../etat.js'
 import { envoyer, seDeconnecter } from '../connexion.js'
 
 const MAX_SALONS = 5                     // la même limite que ServeurJeu.MAX_SALONS
+const DELAI_CARTE = { min: 10, defaut: 30, max: 60 }
+const DELAI_SERIE = { min: 5, defaut: 15, max: 30 }
 const NIVEAUX = ['ALEATOIRE', 'FACILE', 'MOYEN', 'DIFFICILE', 'EXPERT']
 const COULEURS = ['var(--carte-2)', 'var(--carte-3)', 'var(--carte-5)', 'var(--carte-7)', 'var(--carte-1)']
 
@@ -13,6 +15,8 @@ const formulaire = reactive({
   niveau: 'MOYEN',
   seuil: 66,
   variante: false,
+  delaiCarte: DELAI_CARTE.defaut,
+  delaiSerie: DELAI_SERIE.defaut
 })
 
 const libres = computed(() => {
@@ -37,7 +41,7 @@ function rejoindre(id) {
 
 function creer() {
   etat.erreur = ''
-  envoyer(`CREER humains=${formulaire.humains} bots=${formulaire.bots} niveau=${formulaire.niveau} seuil=${formulaire.seuil} variante=${formulaire.variante ? 'oui' : 'non'}`)
+  envoyer(`CREER humains=${formulaire.humains} bots=${formulaire.bots} niveau=${formulaire.niveau} seuil=${formulaire.seuil} variante=${formulaire.variante ? 'oui' : 'non'} delaicarte=${formulaire.delaiCarte} delaiserie=${formulaire.delaiSerie}`)
 }
 
 function partieRapide() {
@@ -128,7 +132,7 @@ function partieRapide() {
           <summary>
             Options avancées
             <small>
-              {{(formulaire.bots > 0 ? formulaire.niveau + ' · ' : '')}} seuil {{ formulaire.seuil }}{{ formulaire.variante ? ' · variante' : '' }}</small>
+              {{(formulaire.bots > 0 ? formulaire.niveau + ' · ' : '')}} seuil {{ formulaire.seuil }}{{ formulaire.variante ? ' · variante' : '' }}{{ formulaire.delaiCarte !== DELAI_CARTE.defaut ?  ' · carte ' + formulaire.delaiCarte + ' s' : ''}}{{ formulaire.delaiSerie !== DELAI_SERIE.defaut ?  ' · série ' + formulaire.delaiSerie + ' s' : ''}}</small>
           </summary>
           <fieldset class="niveaux" :style="{ '--i': 0 }">
             <legend>Niveau des bots</legend>
@@ -138,7 +142,7 @@ function partieRapide() {
             </button>
           </fieldset>
 
-          <label class="seuil" :style="{ '--i': 1 }">
+          <label class="curseur" :style="{ '--i': 1 }">
             Seuil de fin : <strong>{{ formulaire.seuil }} points</strong>
             <input type="range" min="10" max="200" step="2" v-model.number="formulaire.seuil" />
           </label>
@@ -146,6 +150,16 @@ function partieRapide() {
           <label class="variante" :style="{ '--i': 2 }">
             <input type="checkbox" v-model="formulaire.variante" />
             Variante tactique (moins de cartes)
+          </label>
+
+          <label class="curseur" :style="{ '--i': 3 }">
+            Délai du choix de carte : <strong>{{ formulaire.delaiCarte }} s</strong>
+            <input type="range" :min="DELAI_CARTE.min" :max="DELAI_CARTE.max" step="1" v-model.number="formulaire.delaiCarte" />
+          </label>
+
+          <label class="curseur" :style="{ '--i': 4 }">
+            Délai du choix de la série : <strong>{{ formulaire.delaiSerie }} s</strong>
+            <input type="range" :min="DELAI_SERIE.min" :max="DELAI_SERIE.max" step="1" v-model.number="formulaire.delaiSerie" />
           </label>
         </details>
 
@@ -217,8 +231,8 @@ function partieRapide() {
 .niveaux legend { margin-bottom: 6px; font-weight: 800; }
 .niveau { min-height: 40px; padding: 0 12px; background: var(--panneau); color: var(--texte); border: 2px solid var(--bord); border-radius: 999px; font: inherit; font-size: 0.85em; font-weight: 800; cursor: pointer; }
 .niveau[aria-pressed="true"] { background: var(--alerte); color: #1A1230; }
-.seuil { display: flex; flex-direction: column; gap: 6px; font-weight: 800; }
-.seuil input { accent-color: var(--accent); }
+.curseur { display: flex; flex-direction: column; gap: 6px; font-weight: 800; }
+.curseur input { accent-color: var(--accent); }
 .variante { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 800; }
 .variante input { width: 22px; height: 22px; accent-color: var(--accent-2); }
 .creation .bouton { min-height: 52px; font-family: var(--police-titre); font-size: 1.2em; }
