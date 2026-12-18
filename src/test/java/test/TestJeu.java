@@ -1254,4 +1254,66 @@ public class TestJeu {
 
         assertTrue(inconnues.size() == 20, "Nous avons 20 inconnues");
     }
+
+    @Test
+    void testDelaisParDefaut() {
+        OptionsPartie options = new OptionsPartie(66, false);
+
+        assertEquals(30, options.getDelaiCarte());
+        assertEquals(15, options.getDelaiSerie());
+    }
+
+    @Test
+    void testOptionsPartieAvecDelai() {
+        OptionsPartie options = new OptionsPartie(66, false, 20, 10);
+
+        assertEquals(20, options.getDelaiCarte());
+        assertEquals(10, options.getDelaiSerie());
+    }
+
+    @Test
+    void testDelaiCarteTropCourt() {
+        assertThrows(IllegalArgumentException.class,
+            () -> new OptionsPartie(66, false, 9, 15),
+            "un délai de carte sous le minimum est refusé");
+    }
+
+    @Test
+    void testDelaiCarteTropLong() {
+        assertThrows(IllegalArgumentException.class,
+            () -> new OptionsPartie(66, false, 61, 15),
+            "un délai de carte au dessus du max est refusé");
+    }   
+
+    @Test
+    void testDelaiSerieTropCourt() {
+        assertThrows(IllegalArgumentException.class,
+            () -> new OptionsPartie(66, false, 20, 4),
+            "un délai de série sous le minimum  est refusé");
+    }  
+
+    @Test
+    void testDelaiSerieTropLong() {
+        assertThrows(IllegalArgumentException.class,
+            () -> new OptionsPartie(66, false, 20, 31),
+            "un délai de série au dessus du maximum est refusé");
+    }  
+
+    @Test
+    void testDelaiCarteBornes() {
+        OptionsPartie minimum = new OptionsPartie(66, false, 10, 15);
+        OptionsPartie maximum = new OptionsPartie(66, false, 60, 15);
+
+        assertEquals(10, minimum.getDelaiCarte(), "le minimum exact est accepté");
+        assertEquals(60, maximum.getDelaiCarte(), "le maximum exact est accepté");
+    }
+
+    @Test
+    void testDelaiSerieBornes() {
+        OptionsPartie minimum = new OptionsPartie(66, false, 30, 5);
+        OptionsPartie maximum = new OptionsPartie(66, false, 30, 30);
+
+        assertEquals(5, minimum.getDelaiSerie(), "le minimum exact est accepté");
+        assertEquals(30, maximum.getDelaiSerie(), "le maximum exact est accepté");
+    }
  }
