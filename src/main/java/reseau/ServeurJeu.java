@@ -17,7 +17,7 @@ public class ServeurJeu {
     public static  final int MAX_CONNEXIONS = 20;
     private static final int PORT_WEB = 5556;
 
-    private static final Set<String> CLES_CREER = Set.of("humains", "bots", "niveau", "seuil", "variante", "delaicarte", "delaiserie");
+    private static final Set<String> CLES_CREER = Set.of("humains", "bots", "niveau", "seuil", "variante", "delaicarte", "delaiserie", "prive");
 
     public static void main(String[] args) throws IOException {
         new ServeurJeu().demarrer();
@@ -209,13 +209,8 @@ public class ServeurJeu {
             int seuil     = lireEntier(options, "seuil", OptionsPartie.SEUIL_DEFAUT);
             int delaiCarte = lireEntier(options, "delaicarte", OptionsPartie.DELAI_CARTE_DEFAUT);
             int delaiSerie = lireEntier(options, "delaiserie", OptionsPartie.DELAI_SERIE_DEFAUT);
-            
-            String texteVariante = options.getOrDefault("variante", "non");
-            if (!texteVariante.equals("oui") && !texteVariante.equals("non")) {
-                throw new IllegalArgumentException("variante : oui ou non (reçu : " + texteVariante + ")");
-            }
 
-            boolean variante = texteVariante.equals("oui");
+            boolean variante = lireOuiNon(options, "variante");
 
             int total = nbHumains + nbBots;
 
@@ -224,10 +219,10 @@ public class ServeurJeu {
                 return;
             }
 
-
+            boolean prive = lireOuiNon(options, "prive");
             
             OptionsPartie parametres = new OptionsPartie(seuil, variante, delaiCarte, delaiSerie);
-            Salon salon = new Salon(this, prochainId, nbHumains, nbBots, niveau, parametres, false);
+            Salon salon = new Salon(this, prochainId, nbHumains, nbBots, niveau, parametres, prive);
             salons.put(prochainId, salon);
             prochainId++;
             System.out.println("Salon " + salon.getId() + " créé (" + salon.decrire() + ")");
@@ -241,7 +236,6 @@ public class ServeurJeu {
     private Map<String, String> ancienFormat(String donnees) {
         String[] morceaux = donnees.trim().split(" +");
         Map<String, String> options = new HashMap<>();
-        // morceaux[0] → "humains", morceaux[1] → "bots", puis niveau, seuil, variante s'ils existent
         options.put("humains", morceaux[0]);
         if (morceaux.length > 1) {
             options.put("bots", morceaux[1]);
@@ -305,5 +299,13 @@ public class ServeurJeu {
         if (!supprimerSiAbandonne(salon)) {
             client.envoyer(encoderSalons());
         }
+    }
+
+    private static boolean lireOuiNon(Map<String, String> options, String cle) {
+        String texte = options.getOrDefault(cle, "non");
+        if (!texte.equals("oui") && !texte.equals("non")) {
+            throw new IllegalArgumentException(cle + " : oui ou non (reçu : " + texte + ")");
+        }
+        return texte.equals("oui");
     }
 }
