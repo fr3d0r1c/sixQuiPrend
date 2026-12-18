@@ -12,7 +12,7 @@ Ce projet a été réalisé dans le cadre du cours de programmation orientée ob
 - La **V2** ajoute quatre niveaux de bots avec un benchmark, une **interface graphique JavaFX** animée, et un **mode multijoueur en ligne** (client-serveur en TCP, jouable entre plusieurs PC).
 - La **V3** ajoute un bot **EXPERT** qui simule la suite de la manche (méthode de Monte-Carlo), des **options de partie** (seuil de fin, variante tactique, niveau des bots en ligne), du **confort de jeu** (historique, glisser-déposer, sons), des **statistiques sauvegardées** d'une partie à l'autre, et un **jeu en ligne complet** : chat, délai de jeu avec compte à rebours, et bouton « Rejouer » sans relancer le serveur.
 - La **V4** industrialise le projet : construction avec **Maven**, tests **JUnit** lancés par une **intégration continue**, **salons** pour plusieurs parties en même temps, **reconnexion** après une coupure, serveur **hébergé avec Docker** sur un homelab, **sécurisé**, et ouvert à Internet avec Tailscale Funnel.
-- La **V5** ajoute un **client web en Vue.js** : on joue depuis un simple navigateur, sur ordinateur ou sur téléphone, sans rien installer, contre les mêmes joueurs que le client JavaFX. Le site a **deux thèmes** (clair et cyberpunk), un écran des **règles**, un **classement en direct**, et il est publié en **HTTPS**. La **V5.1** l'anime : chaque thème a ses propres mouvements, de la distribution des cartes jusqu'au podium final. La **V5.2** corrige les retours des premiers testeurs : les vrais pseudos dès l'attente, un bandeau « En attente de N joueurs », un bouton pour se déconnecter, des options de création repliées, et de nouvelles animations.
+- La **V5** ajoute un **client web en Vue.js** : on joue depuis un simple navigateur, sur ordinateur ou sur téléphone, sans rien installer, contre les mêmes joueurs que le client JavaFX. Le site a **deux thèmes** (clair et cyberpunk), un écran des **règles**, un **classement en direct**, et il est publié en **HTTPS**. La **V5.1** l'anime : chaque thème a ses propres mouvements, de la distribution des cartes jusqu'au podium final. La **V5.2** corrige les retours des premiers testeurs : les vrais pseudos dès l'attente, un bandeau « En attente de N joueurs », un bouton pour se déconnecter, des options de création repliées, et de nouvelles animations. La **V5.3** permet de **créer sa partie** : des délais de jeu réglables, et des **salons privés** protégés par un code.
 
 ![Une partie en ligne](docs/partie-en-ligne.png)
 
@@ -167,7 +167,7 @@ web/src/
 ├── theme.js          le thème choisi, sa validation et sa mémorisation
 ├── styles/           themes.css (les variables des deux thèmes) et animations.css (les animations de chaque thème)
 ├── App.vue           l'en-tête, et l'écran à afficher selon etat.ecran
-└── components/       EcranConnexion, EcranHall, EcranPlateau, CarteJeu, ClassementDirect, HistoriqueChat, FinPartie, EcranRegles, BoutonTheme
+└── components/       EcranConnexion, EcranHall, LigneSalon, EcranPlateau, CarteJeu, ClassementDirect, HistoriqueChat, FinPartie, EcranRegles, BoutonTheme
 ```
 
 - **Le même découpage que le client JavaFX.** `etat.js` joue le rôle d'`EtatClient` : il ne connaît que ce que le serveur lui a envoyé, et les composants se contentent de l'afficher. Comme l'état est **réactif**, chaque message reçu met à jour l'écran tout seul. `protocole.js`, `etat.js`, `classement.js`, `cartes.js` et `theme.js` ne dépendent d'aucun composant : ils se testent sans navigateur.
@@ -184,16 +184,24 @@ web/src/
 | Seuil de fin | 66 | la partie s'arrête dès qu'un joueur **dépasse** ce nombre de têtes |
 | Variante tactique | non | on ne joue qu'avec les cartes de **1 à 10 × nombre de joueurs + 4** (34 cartes à 3 joueurs). Toutes les cartes sont distribuées : chaque carte qu'on n'a pas vue est forcément dans la main d'un adversaire |
 | Niveau des bots (en ligne) | MOYEN | le niveau des bots ajoutés par le serveur, et de ceux qui remplacent un joueur déconnecté |
+| Délai pour choisir sa carte (en ligne) | 30 s | de 10 à 60 s ; une fois le temps écoulé, le serveur joue une carte à la place du joueur |
+| Délai pour choisir la série (en ligne) | 15 s | de 5 à 30 s ; une fois le temps écoulé, le serveur ramasse la série la moins chère |
+| Salon privé (en ligne) | non | le salon reste visible dans la liste, mais il faut son code pour y entrer (voir « Les salons privés ») |
 
 En local, ces options se choisissent sur l'écran d'accueil. En ligne, chaque **salon** a ses propres options : on les choisit en le créant, dans l'écran du hall, ou avec la commande `CREER` du protocole. Elles sont toutes facultatives, et le niveau ne tient pas compte des majuscules :
 
 ```text
-CREER 2 3                          (2 humains, 3 bots MOYEN, seuil 66, sans variante)
-CREER 2 3 expert                   (bots EXPERT)
-CREER 1 1 expert 30 variante       (bots EXPERT, seuil 30, variante tactique)
+CREER humains=2 bots=3                                        (2 humains, 3 bots MOYEN, seuil 66, sans variante)
+CREER humains=2 bots=3 niveau=expert                          (bots EXPERT)
+CREER humains=1 bots=1 niveau=expert seuil=30 variante=oui    (bots EXPERT, seuil 30, variante tactique)
+CREER humains=3 bots=0 delaicarte=20 delaiserie=10 prive=oui  (délais de 20 et 10 s, salon privé)
 ```
 
-Le seuil doit être compris entre `OptionsPartie.SEUIL_MIN` (10) et `OptionsPartie.SEUIL_MAX` (200) : c'est le modèle qui le vérifie, et les spinners de l'accueil et du hall utilisent les mêmes constantes. Une option invalide (niveau inconnu, seuil hors limites, plus de 10 joueurs…) est refusée avec un message d'erreur qui rappelle les niveaux possibles, et le serveur continue de tourner.
+**Le format `clé=valeur` (V5.3).** Les options s'écrivent dans n'importe quel ordre, et seuls `humains` et `bots` sont obligatoires. Les clés ne tiennent pas compte des majuscules ; une clé inconnue, en double, sans valeur ou sans `=` est refusée. Le découpage est fait par `Protocole.decoderOptions()`, qui reçoit la liste des clés autorisées et renvoie une `Map`.
+
+**L'ancien format reste accepté.** `CREER 1 1 expert 30 variante`, par position, fonctionne toujours : les clients JavaFX déjà installés chez des amis ne peuvent pas tous être mis à jour en même temps. Le serveur choisit le décodage selon la présence d'un `=`, et `ancienFormat()` convertit l'ancien format en **la même `Map`** : toutes les options passent ensuite par **un seul chemin de validation**, au lieu de deux qui finiraient par ne plus vérifier les mêmes choses.
+
+Le seuil doit être compris entre `OptionsPartie.SEUIL_MIN` (10) et `OptionsPartie.SEUIL_MAX` (200) : c'est le modèle qui le vérifie, et les spinners de l'accueil et du hall utilisent les mêmes constantes. Les délais ont eux aussi leurs bornes dans `OptionsPartie` (`DELAI_CARTE_MIN`, `DELAI_CARTE_MAX`…). Elles ne sont pas là que pour le confort : sans maximum, un délai d'une heure par tour suffirait à bloquer pour longtemps l'une des 5 places de salon du serveur. Les curseurs du site et les spinners JavaFX reprennent ces bornes, mais c'est le serveur qui fait foi. Une option invalide (niveau inconnu, seuil hors limites, plus de 10 joueurs…) est refusée avec un message d'erreur qui rappelle les niveaux possibles, et le serveur continue de tourner.
 
 Dans le code, les options sont regroupées dans la classe `OptionsPartie`, que l'on passe au constructeur de `Jeu`. Le constructeur sans argument utilise les règles officielles.
 
@@ -407,7 +415,7 @@ Connexion (adresse + pseudo) ──NOM──► HALL ──► Écran du hall : 
 ```
 
 - **Le pseudo** se choisit une fois, dans le hall. Il est **unique sur tout le serveur** (sans tenir compte des majuscules), et le pseudo d'un joueur déconnecté reste **réservé** pendant ses 2 minutes de retour possible : personne ne peut le prendre entre-temps.
-- **Créer un salon** : on choisit le nombre d'humains et de bots (au moins 1 humain, 2 à 10 joueurs au total), le niveau des bots, le seuil et la variante. Le créateur entre directement dans son salon.
+- **Créer un salon** : on choisit le nombre d'humains et de bots (au moins 1 humain, 2 à 10 joueurs au total), le niveau des bots, le seuil, la variante, les délais de jeu, et si le salon est privé. Le créateur entre directement dans son salon.
 - **La liste se met à jour toute seule** : à chaque création, entrée dans un salon ou suppression, le serveur envoie la nouvelle liste à tous les joueurs du hall. Personne n'a besoin de cliquer sur « Actualiser ».
 - **Quitter un salon** est un départ **définitif** : un bot prend la place du joueur, sans réservation, et son jeton est détruit. Le joueur revient au hall avec son pseudo et peut rejoindre un autre salon.
 - **Un salon abandonné est supprimé** : quand plus aucun humain n'y est connecté et qu'aucune place n'est encore réservée. Si le dernier humain est parti en pleine partie, le salon attend la fin de sa réservation de 2 minutes, au cas où il revient.
@@ -433,11 +441,37 @@ C'était grave : avec 5 salons au maximum, cinq parties terminées de cette faç
 
 **La numérotation des salons.** Quand le dernier salon ferme, le compteur repart de 1 : le salon suivant s'appelle « Salon 1 », et non « Salon 347 » après quelques jours. Le compteur n'est remis à zéro **que** s'il ne reste aucun salon : avec un salon 2 encore ouvert, repartir de 1 finirait par recréer un « Salon 2 », qui écraserait le premier dans la `Map` des salons.
 
+### Les salons privés
+
+Depuis la V5.3, un salon peut être **privé** : il reste visible dans la liste du hall, avec un 🔒 (« · privé » dans le client JavaFX), mais il faut son **code** pour y entrer. On peut ainsi jouer entre amis sur le serveur public, sans qu'un inconnu prenne une place.
+
+- **Le créateur reçoit le code** dès son entrée dans le salon (`CODE K7M2QX`). Le site l'affiche dans la barre du plateau, avec un bouton « Copier ». Le client JavaFX l'affiche dans le hall pendant l'attente (son écran de jeu n'apparaît qu'une fois la table complète), puis en haut de l'écran de jeu.
+- **Pour entrer**, on clique sur « Rejoindre » : un champ s'ouvre sous la ligne du salon sur le site, sous la liste en JavaFX. Le client envoie `REJOINDRE 1 k7m2qx` : les majuscules ne comptent pas, et le site n'envoie jamais `REJOINDRE` sans code vers un salon privé.
+- **Après un rechargement** de la page ou une reconnexion, le serveur renvoie `CODE` en réponse au `RETOUR`. Le site ne le garde donc **pas** dans le `sessionStorage` : moins le navigateur stocke de secrets, mieux c'est.
+
+**Les choix de sécurité.**
+
+| Choix | Pourquoi |
+| --- | --- |
+| le code est tiré par le **serveur** | un code choisi par le créateur serait trop souvent « 123456 » ou son pseudo |
+| avec `SecureRandom`, pas `Random` | `Random` est prévisible : à partir de quelques valeurs tirées, on peut retrouver sa graine (48 bits) et calculer les codes suivants. `SecureRandom` est fait pour les secrets |
+| 6 caractères parmi 31 | l'alphabet retire `0`, `O`, `1`, `I` et `L`, qu'on confond à l'oral ou dans une petite police. Cela fait 31⁶, environ 887 millions de codes |
+| 10 essais par connexion | au 10e code faux, la connexion est fermée. Il faudrait ouvrir environ 44 millions de connexions pour avoir une chance sur deux de tomber sur le bon code |
+| compter par connexion, ni par salon ni par IP | compter par salon permettrait à un inconnu de **bloquer** le salon de quelqu'un d'autre en épuisant ses essais ; compter par IP ne marche pas derrière Funnel, où tout le trafic arrive de `127.0.0.1` |
+| le compteur ne repart jamais à zéro | même après un bon code : sinon, il suffirait de rejoindre son propre salon privé entre deux séries de 9 essais |
+| `REJOINDRE` sans code ne compte pas | ce n'est pas un essai, et il ne doit pas coûter un essai à un joueur honnête qui ne savait pas : le serveur répond seulement « Le salon 1 est privé : REJOINDRE 1 <code> » |
+| le code n'est **jamais** écrit dans les logs | le log dit « privé » à la création, et « alice : code incorrect pour le salon 1 (4/10) » en cas d'échec, sans le code tapé : une faute de frappe d'une seule lettre écrirait presque le vrai code dans les logs |
+| il n'est pas dans `SALONS` | la liste est envoyée à tout le hall : elle dit seulement si le salon est privé |
+
+**L'expulsion passe par un drapeau.** `ClientJeu.expulser()` ne fait qu'écrire dans les logs : c'est le `false` renvoyé par `ClientJeu.recevoir()` qui ferme vraiment la connexion (`CanalTcp` sort de sa boucle de lecture, `ServeurWebSocket` appelle `close()`). La vérification du code a lieu trois appels plus bas, dans `ServeurJeu.traiterRejoindre()`, et ne peut pas renvoyer ce `false` elle-même. Au 10e échec, elle lève donc un drapeau `expulse` dans le `ClientJeu`, et `recevoir()` renvoie `!expulse` une fois le message traité. Le joueur reçoit encore son « Code incorrect (10/10) » avant d'être coupé.
+
+**Un seul endroit pour le code.** `Salon` garde le code dans un attribut `final`, tiré une seule fois dans le constructeur, ou `null` pour un salon public. `estPrive()` revient à tester `code != null` : il n'y a pas de booléen à part qui pourrait finir par dire le contraire. Les codes tapés passent par `GenerateurCode.normaliser()` (espaces retirés, majuscules) avant la comparaison.
+
 ### Pendant la partie en ligne
 
 - **Le même confort qu'en local** : l'historique des poses et des ramassages, le glisser-déposer des cartes et les sons fonctionnent aussi dans le client en ligne.
 - **Le chat** : une zone de saisie sous l'historique permet d'écrire aux autres joueurs, et les messages s'affichent dans l'historique (« 💬 alice : bien joué »). Le serveur refuse les messages vides ou de plus de 100 caractères, et **masque les mots interdits** par des étoiles. Le filtre ne compare que des mots entiers : « con » est masqué, mais pas « content » ni « second ». C'est aussi le serveur qui ajoute l'auteur du message : un joueur ne peut pas écrire au nom d'un autre.
-- **Le délai de jeu** : un joueur a **30 secondes** pour choisir sa carte, et **15 secondes** pour choisir la série à ramasser. Un compte à rebours s'affiche en haut de la fenêtre. Quand le temps est écoulé, le serveur joue à la place du joueur une seule fois (une carte choisie comme le ferait le bot MOYEN, ou la série la moins chère) et le prévient avec un message. Le joueur reprend la main au tour suivant : un joueur absent ne bloque donc plus jamais la table.
+- **Le délai de jeu** : par défaut, un joueur a **30 secondes** pour choisir sa carte, et **15 secondes** pour choisir la série à ramasser. Depuis la V5.3, le créateur du salon peut changer ces deux délais. Un compte à rebours s'affiche en haut de la fenêtre. Quand le temps est écoulé, le serveur joue à la place du joueur une seule fois (une carte choisie comme le ferait le bot MOYEN, ou la série la moins chère) et le prévient avec un message. Le joueur reprend la main au tour suivant : un joueur absent ne bloque donc plus jamais la table.
 - **Rejouer** : à la fin de la partie, le bouton « Rejouer » prévient le serveur. Quand **tous les joueurs encore connectés** ont cliqué, une nouvelle partie démarre avec les mêmes joueurs, dans le même ordre et avec les mêmes options, sans relancer le serveur. Un joueur qui ferme sa fenêtre sur l'écran de fin est remplacé par un bot, et la partie redémarre sans l'attendre.
 
 ### Robustesse
@@ -511,6 +545,8 @@ Un serveur ouvert sur un réseau reçoit des messages de clients qu'il ne contr�
 | Débit de messages | 10 messages d'un coup, puis 5 par seconde | le message est refusé (`ERREUR Trop de messages, ralentis`) ; après 10 refus rapprochés, le client est **expulsé** |
 | Nombre de salons | 5 (`ServeurJeu.MAX_SALONS`) | `CREER` est refusé, le client reste dans le hall |
 | Nombre de connexions | 20 (`ServeurJeu.MAX_CONNEXIONS`) | la connexion reçoit `ERREUR Serveur complet`, puis elle est fermée, sans démarrer de thread |
+| Codes de salon privé (V5.3) | 10 codes faux par connexion (`ClientJeu.ECHECS_CODE_MAX`) | le client est **expulsé** (voir « Les salons privés ») |
+| Délais de jeu choisis à la création (V5.3) | carte de 10 à 60 s, série de 5 à 30 s | `CREER` est refusé avec les bornes dans le message |
 
 **La longueur des lignes.** `BufferedReader.readLine()` lit jusqu'au prochain retour à la ligne, **sans aucune limite** : un client qui envoie des centaines de mégaoctets sans jamais de retour à la ligne pouvait remplir la mémoire du serveur et faire tomber toutes les parties de tous les salons, avec une seule connexion. Il est remplacé par la classe `LecteurLignes`, qui lit **octet par octet** et lance une `LigneTropLongueException` dès que la limite est dépassée.
 
@@ -572,8 +608,8 @@ Les messages sont des lignes de texte, **les mêmes pour tous les clients** : en
 | --- | --- | --- |
 | `NOM <pseudo>` | `NOM Fred` | choisir son pseudo et entrer dans le hall |
 | `SALONS` | | demander la liste des salons (elle est aussi envoyée automatiquement) |
-| `CREER <humains> <bots> [niveau] [seuil] [variante]` | `CREER 2 1 expert 66` | créer un salon et y entrer |
-| `REJOINDRE <numéro>` | `REJOINDRE 3` | entrer dans un salon |
+| `CREER humains=<n> bots=<n> [niveau=…] [seuil=…] [variante=oui\|non] [delaicarte=…] [delaiserie=…] [prive=oui\|non]` | `CREER humains=2 bots=1 niveau=expert prive=oui` | créer un salon et y entrer. L'ancien format par position (`CREER 2 1 expert 66 variante`) est toujours accepté |
+| `REJOINDRE <numéro> [code]` | `REJOINDRE 3 K7M2QX` | entrer dans un salon (le code seulement pour un salon privé, sans tenir compte des majuscules) |
 | `QUITTER` | | quitter son salon et revenir au hall |
 | `RETOUR <jeton>` | `RETOUR 3f2a…` | reprendre sa place après une déconnexion |
 | `CARTE <valeur>` | `CARTE 42` | jouer une carte de sa main |
@@ -586,9 +622,10 @@ Les messages sont des lignes de texte, **les mêmes pour tous les clients** : en
 | Message | Exemple | Rôle |
 | --- | --- | --- |
 | `HALL` | | tu es dans le hall (après `NOM` ou `QUITTER`) : il est toujours suivi de la liste des salons |
-| `SALONS <id>,<places>/<humains>,<bots>,<niveau>,<seuil>,<variante>;…` | `SALONS 1,1/2,0,MOYEN,66,non;3,2/2,1,EXPERT,80,oui` | la liste des salons (`SALONS` seul s'il n'y en a aucun). Les places comptent les joueurs déjà dans la partie, sans les bots ajoutés au démarrage |
+| `SALONS <id>,<places>/<humains>,<bots>,<niveau>,<seuil>,<variante>,<privé>;…` | `SALONS 1,1/2,0,MOYEN,66,non,non;3,2/2,1,EXPERT,80,oui,oui` | la liste des salons (`SALONS` seul s'il n'y en a aucun). Les places comptent les joueurs déjà dans la partie, sans les bots ajoutés au démarrage. Le 7e champ (V5.3) dit si le salon est privé, jamais son code |
 | `SALON <numéro>` | `SALON 3` | tu entres dans ce salon (après `CREER`, `REJOINDRE` ou `RETOUR`) |
 | `BIENVENUE <position>` | `BIENVENUE 1` | ta place dans la partie est acceptée, voici ta position |
+| `CODE <code>` | `CODE K7M2QX` | le code de ton salon privé, envoyé à l'entrée et à chaque retour (V5.3) |
 | `JETON <jeton>` | `JETON 3f2a…` | ton jeton secret, à garder pour revenir après une déconnexion (un nouveau est envoyé à chaque retour et à chaque nouvelle partie) |
 | `JOUEURS <nom>;<nom>;…` | `JOUEURS Fred;Alice;Bot 1` | les noms des joueurs, dans l'ordre des positions. Envoyé à tout le salon à **chaque arrivée**, puis au démarrage (bots compris) |
 | `ATTENTE <manquants>` | `ATTENTE 1` | la table n'est pas encore complète : il manque ce nombre d'humains (V5.2). Les clients qui ne le connaissent pas l'ignorent |
@@ -610,6 +647,8 @@ Les messages sont des lignes de texte, **les mêmes pour tous les clients** : en
 **Déroulement d'un tour.** Quand tous les humains ont joué leur carte, le serveur pose les cartes une par une. Après **chaque** étape, il envoie `POSE`, éventuellement `RAMASSE`, puis `SERIES` et `SCORES`. Le client range les messages dans une **file d'attente** et fait une courte pause à la fin de chaque étape : c'est ce qui lui permet de rejouer les animations du tour carte par carte, comme en local.
 
 Les options de partie voyagent seulement dans `CREER` : c'est toujours le serveur qui crée la partie et applique les règles, les clients se contentent d'afficher ce qu'il leur envoie.
+
+**Faire évoluer le protocole sans casser les anciens clients.** Un nouveau champ s'ajoute **à la fin** d'un message, comme le 7e champ de `SALONS`, et un client qui ne connaît pas un message l'ignore (`ATTENTE`, `CODE`). Dans l'autre sens, un client récent peut parler à un ancien serveur, qui n'envoie que 6 champs : il considère alors tous les salons comme publics. En JavaScript, lire `champs[6]` donne simplement `undefined`. En Java, la même lecture lancerait une `ArrayIndexOutOfBoundsException` : le décodage teste donc `champs.length > 6 && champs[6].equals("oui")`, et le `&&` ne lit la case que si elle existe.
 
 **Un message pour chaque situation.** `ERREUR` est réservé aux commandes refusées. Une commande qui réussit reçoit la réponse qui décrit le **nouvel état** du client : `HALL`, `SALON 2`, `BIENVENUE 0`… Après `NOM` comme après `QUITTER`, le client reçoit le même `HALL` : pour lui, c'est la même situation, et il réagit de la même façon.
 
@@ -742,6 +781,7 @@ sixQuiPrend/
     │   │   │   ├── FiltreChat.java         la longueur maximale et le masquage des mots interdits
     │   │   │   ├── LecteurLignes.java      la lecture des lignes avec une limite en octets (et LigneTropLongueException)
     │   │   │   ├── LimiteDebit.java        le seau à jetons qui limite le débit de messages
+    │   │   │   ├── GenerateurCode.java     le code des salons privés (SecureRandom) et la normalisation de la saisie
     │   │   │   ├── ClientTexte, ClientAuto clients de test
     │   │   │   └── ServeurEcho, ServeurChat…   exercices d'apprentissage des sockets
     │   │   └── client/                 le client graphique en ligne
@@ -795,9 +835,9 @@ Maven compile le code et les tests, puis le plugin Surefire trouve tout seul les
 
 | Classe | Tests | Ce qui est testé |
 | --- | --- | --- |
-| `TestJeu` | 65 | les règles, les bots (dont l'EXPERT et ses adversaires simulés), le tour étape par étape, la mémoire des cartes vues, les options de partie, la variante tactique, le remplacement d'un joueur par un bot et son retour (le nom retrouve sa forme d'origine) |
+| `TestJeu` | 73 | les règles, les bots (dont l'EXPERT et ses adversaires simulés), le tour étape par étape, la mémoire des cartes vues, les options de partie (dont les bornes exactes des délais, et une valeur juste en dehors de chaque côté), la variante tactique, le remplacement d'un joueur par un bot et son retour (le nom retrouve sa forme d'origine) |
 | `TestSimulateurTour` | 5 | le coût d'une carte sur un tour simulé, et la vérification que la simulation ne modifie pas la vraie partie |
-| `TestProtocole` | 13 | l'encodage et le décodage de chaque message, avec des tests d'aller-retour, et le décodage de la liste des salons (vide, un salon, plusieurs) |
+| `TestProtocole` | 23 | l'encodage et le décodage de chaque message, avec des tests d'aller-retour, le décodage de la liste des salons (vide, un salon, plusieurs, et la liste à 6 champs d'un ancien serveur), et les options `clé=valeur` de `CREER` : ordre libre, espaces, majuscules, et le refus d'une clé inconnue, en double, vide, sans valeur ou sans `=` |
 | `TestEtatClient` | 10 | la reconstruction de la partie côté client à partir des messages reçus, dont la remise à zéro pour rejouer, la fin du choix de série quand le serveur ramasse à la place du joueur, la mémorisation du jeton, la liste et le numéro du salon, et la remise à zéro en revenant au hall |
 | `TestHistorique` | 6 | l'ajout des lignes, la limite des 50 lignes, la remise à zéro et les messages du chat |
 | `TestResultatPartie` | 5 | le passage d'une partie à sa ligne de texte et inversement, les anciennes lignes à 5 champs et le refus des lignes invalides |
@@ -806,8 +846,9 @@ Maven compile le code et les tests, puis le plugin Surefire trouve tout seul les
 | `TestLecteurLignes` | 7 | la lecture des lignes avec une limite en octets : `\r\n`, accents et emojis, dernière ligne sans retour, exactement la limite et un octet de trop, et la marge pour le plus long message de chat |
 | `TestLimiteDebit` | 4 | le seau à jetons avec une fausse horloge : la rafale, le remplissage, le plafond et le demi-jeton |
 | `TestFiltreChat` | 5 | le masquage des mots interdits, sans tenir compte des majuscules, et seulement pour des mots entiers |
+| `TestGenerateurCode` | 5 | l'alphabet sans caractères ambigus, la longueur des codes, 1000 codes qui n'utilisent que l'alphabet et sont presque tous différents, et la normalisation de la saisie. Ces tests ne prouvent pas que les codes sont **imprévisibles** : c'est le rôle de `SecureRandom`, pas quelque chose qu'un test unitaire peut vérifier |
 | `TestCarte`, `TestSerie`, `TestMain`, `TestPile`, `TestPioche`, `TestJoueur` | 34 | les classes de base du modèle (V1) |
-| **Total** | **166** | |
+| **Total** | **189** | |
 
 Les fichiers créés par les tests (pour `Statistiques`) sont des fichiers temporaires : les tests ne touchent jamais au vrai `stats.txt`.
 
@@ -839,12 +880,12 @@ Le `--` transmet `--run` à Vitest et non à npm : les tests se lancent une fois
 
 | Fichier | Tests | Ce qui est testé |
 | --- | --- | --- |
-| `protocole.spec.js` | 8 | la séparation de la commande et des données (avec ou sans données), et le décodage d'une main, des séries, des salons (deux salons, ou une liste vide), des scores et du classement |
+| `protocole.spec.js` | 9 | la séparation de la commande et des données (avec ou sans données), et le décodage d'une main, des séries, des salons (deux salons avec le champ « privé », une liste vide, et la liste à 6 champs d'un ancien serveur), des scores et du classement |
 | `etat.spec.js` | 15 | l'état du client reconstruit message par message : sa position, sa main et les séries, la fin de son tour (mais pas quand un autre joue), la fin du choix de série (quand il ramasse, ou quand le serveur ramasse pour lui), `HALL` et `SALON`, le délai, l'historique (poses, ramassages, numéros des tours et des manches) et le chat, rangé à part (avec des espaces dans le message), la fin de partie, `NOUVELLE_PARTIE` qui garde la position et le jeton, et la flèche du classement qui reste quand les scores ne changent pas |
 | `classement.spec.js` | 6 | le total (points et tas), l'ordre du classement, les ex aequo à la même place (la place suivante est sautée), les montées et les descentes, l'absence de mouvement sans ancien rang, et la comparaison de deux classements |
 | `theme.spec.js` | 3 | les thèmes valides, le refus d'une valeur inconnue ou absente, et l'alternance entre les deux thèmes |
 | `cartes.spec.js` | 1 | le nombre de têtes de chaque type de carte |
-| **Total** | **33** | |
+| **Total** | **34** | |
 
 Ces tests ne lancent pas de navigateur : ils testent les fichiers JavaScript qui ne dépendent d'aucun composant. La logique du site est volontairement placée là, et les composants se contentent d'afficher l'état.
 
@@ -911,4 +952,8 @@ La machine de GitHub n'a pas d'écran, et ce n'est pas un problème : compiler d
   - trois **animations** de plus : les points de l'attente, l'arrivée d'un joueur (classement et historique), l'ouverture des options ;
   - côté serveur : le **pluriel** dans les logs (« 1 humain, 0 bot »), le niveau des bots affiché seulement s'il y en a, le **compteur de salons** remis à 1 quand plus aucun salon n'est ouvert, et l'avertissement **SLF4J** supprimé (`slf4j-simple`, à la même version que le `slf4j-api` de Java-WebSocket) ;
   - côté site : les mêmes corrections de pluriel sur les pastilles des salons (« 0 bot », sans niveau).
+- **v5.3** (tag git `v5.3`) : **créer sa partie** :
+  - **5.3a** : `CREER` au format **`clé=valeur`** (`Protocole.decoderOptions`), dans n'importe quel ordre, avec l'ancien format par position toujours accepté pour les clients JavaFX déjà installés ;
+  - **5.3b** : les **délais réglables** (carte de 10 à 60 s, série de 5 à 30 s), bornés dans `OptionsPartie`, avec deux curseurs sur le site et deux spinners en JavaFX. Au passage, le client JavaFX envoie enfin la variante tactique, qu'il oubliait ;
+  - **5.3c** : les **salons privés** : un code de 6 caractères tiré avec `SecureRandom`, `REJOINDRE <id> [code]`, l'expulsion après 10 codes faux, aucun code dans les logs. Sur les deux clients : la case « Salon privé », la saisie du code et son affichage avec un bouton « Copier ». Sur le site, la ligne d'un salon devient un composant, `LigneSalon.vue`, qui garde son propre champ de saisie.
  
