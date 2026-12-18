@@ -28,8 +28,9 @@ public class Salon {
     private final int id;
     private long finDuDelai;
     private final ServeurJeu serveur;
+    private final String code;
 
-    public Salon(ServeurJeu serveur, int id, int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options) {
+    public Salon(ServeurJeu serveur, int id, int nbHumains, int nbBots, TypeBot niveauBots, OptionsPartie options, boolean prive) {
         this.serveur = serveur;
         this.id = id;
         this.nbHumains = nbHumains;
@@ -37,6 +38,7 @@ public class Salon {
         this.niveauBots = niveauBots;
         this.options = options;
         this.jeu = new Jeu(options);
+        this.code = prive ? GenerateurCode.generer() : null;
     }
 
     public int getId() {
@@ -119,6 +121,9 @@ public class Salon {
         client.setJoueur(joueur);
         client.envoyer("SALON " + id);
         client.envoyer("BIENVENUE " + jeu.positionDe(joueur));
+        if (estPrive()) {
+            client.envoyer("CODE " + code);
+        }
         donnerJeton(client, joueur);
 
         // MODIF v5.2 : chaque arrivée met à jour les noms chez tout le salon. 
@@ -479,6 +484,9 @@ public class Salon {
         client.setPseudo(joueur.getNom());
         client.envoyer("SALON " + id);
         client.envoyer("BIENVENUE " + jeu.positionDe(joueur));
+        if (estPrive()) {
+            client.envoyer("CODE " + code);
+        }
         donnerJeton(client, joueur);                 // un NOUVEAU jeton
         System.out.println(joueur.getNom() + " est revenu au salon " + id);
         diffuser(Protocole.encoderJoueurs(jeu)); 
@@ -512,11 +520,11 @@ public class Salon {
         if (nbBots > 0) {
             texte = texte + ", niveau " + niveauBots;
         }
-        return texte + ", seuil " + options.getSeuil() + ", variante : " + (options.estVarianteTactique() ? "oui" : "non") + ", délais " + options.getDelaiCarte() + " s / " + options.getDelaiSerie() + " s";
+        return texte + ", seuil " + options.getSeuil() + ", variante : " + (options.estVarianteTactique() ? "oui" : "non") + ", délais " + options.getDelaiCarte() + " s / " + options.getDelaiSerie() + " s" + (estPrive() ? ", privé" : "");
     }
 
     public synchronized String resumer() {
-        return id + "," + Math.min(jeu.getNombreJoueurs(), nbHumains) + "/" + nbHumains + "," + nbBots + "," + niveauBots + "," + options.getSeuil() + "," + (options.estVarianteTactique() ? "oui" : "non");
+        return id + "," + Math.min(jeu.getNombreJoueurs(), nbHumains) + "/" + nbHumains + "," + nbBots + "," + niveauBots + "," + options.getSeuil() + "," + (options.estVarianteTactique() ? "oui" : "non") + (estPrive() ? ",oui" : ",non");
     }
 
     public synchronized boolean estAbandonne() {
@@ -559,5 +567,18 @@ public class Salon {
     // MODIF v5.2 : Mise en place d'une méthode privee pour avoir le bonn mots pour la bonne quantité
     private static String formaterQuantite(int nombre, String mot) {
         return nombre + " " + mot + (nombre > 1 ? "s" : "");
+    }
+
+    public boolean estPrive() { return code != null; }
+
+    public boolean verifierCode(String saisie) {
+        if (!estPrive()) {
+            return true;
+        }
+
+        if (saisie == null) {
+            return false;
+        }
+        return code.equals(GenerateurCode.normaliser(saisie));
     }
 }

@@ -227,7 +227,7 @@ public class ServeurJeu {
 
             
             OptionsPartie parametres = new OptionsPartie(seuil, variante, delaiCarte, delaiSerie);
-            Salon salon = new Salon(this, prochainId, nbHumains, nbBots, niveau, parametres);
+            Salon salon = new Salon(this, prochainId, nbHumains, nbBots, niveau, parametres, false);
             salons.put(prochainId, salon);
             prochainId++;
             System.out.println("Salon " + salon.getId() + " créé (" + salon.decrire() + ")");
