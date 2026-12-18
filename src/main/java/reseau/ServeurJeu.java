@@ -17,6 +17,8 @@ public class ServeurJeu {
     public static  final int MAX_CONNEXIONS = 20;
     private static final int PORT_WEB = 5556;
 
+    private static final Set<String> CLES_CREER = Set.of("humains", "bots", "niveau", "seuil", "variante");
+
     public static void main(String[] args) throws IOException {
         new ServeurJeu().demarrer();
     }
@@ -185,16 +187,33 @@ public class ServeurJeu {
             client.envoyer("ERREUR Le serveur a déjà " + MAX_SALONS + " salons : rejoins-en un, ou réessaie plus tard");
             return;
         }
-        
-        String[] morceaux = donnees.split(" ");
-        if (morceaux.length < 2) {
-            client.envoyer("ERREUR Syntaxe : CREER <humains> <bots> [niveau] [seuil] [variante]");
-            return;
-        }
 
         try {
-            int nbHumains = Integer.parseInt(morceaux[0]);
-            int nbBots = Integer.parseInt(morceaux[1]);
+            Map<String, String> options = donnees.contains("=") ? Protocole.decoderOptions(donnees, CLES_CREER)
+                                                                : ancienFormat(donnees);
+
+            if (!options.containsKey("humains") || !options.containsKey("bots")) {
+                throw new IllegalArgumentException("humains et bots sont obligatoires : CREER humains=2 bots=1");
+            }
+
+            int nbHumains = lireEntier(options, "humains", 1);
+            int nbBots    = lireEntier(options, "bots", 0);
+            String texteNiveau = options.getOrDefault("niveau", "MOYEN").toUpperCase(); 
+            TypeBot niveau;
+            try {
+                niveau = TypeBot.valueOf(texteNiveau);
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("niveau inconnu : " + texteNiveau + " (possibles : " + Arrays.toString(TypeBot.values()) + ")");
+            }
+            
+            int seuil     = lireEntier(options, "seuil", OptionsPartie.SEUIL_DEFAUT);
+            
+            String texteVariante = options.getOrDefault("variante", "non");
+            if (!texteVariante.equals("oui") && !texteVariante.equals("non")) {
+                throw new IllegalArgumentException("variante : oui ou non (reçu : " + texteVariante + ")");
+            }
+
+            boolean variante = texteVariante.equals("oui");
 
             int total = nbHumains + nbBots;
 
@@ -203,27 +222,49 @@ public class ServeurJeu {
                 return;
             }
 
-            TypeBot niveau = TypeBot.MOYEN;
-            int seuil = OptionsPartie.SEUIL_DEFAUT;
-            boolean variante = false;
-            if (morceaux.length > 2) {
-                niveau = TypeBot.valueOf(morceaux[2].toUpperCase());
-            }
-            if (morceaux.length > 3) {
-                seuil = Integer.parseInt(morceaux[3]);
-            }
-            if (morceaux.length > 4) {
-                variante = morceaux[4].equalsIgnoreCase("variante");
-            }
-            OptionsPartie options = new OptionsPartie(seuil, variante);
-            Salon salon = new Salon(this, prochainId, nbHumains, nbBots, niveau, options);
+
+            
+            OptionsPartie parametres = new OptionsPartie(seuil, variante);
+            Salon salon = new Salon(this, prochainId, nbHumains, nbBots, niveau, parametres);
             salons.put(prochainId, salon);
             prochainId++;
             System.out.println("Salon " + salon.getId() + " créé (" + salon.decrire() + ")");
             salon.entrer(client);
             diffuserSalons();
         } catch (IllegalArgumentException e) {
-            client.envoyer("ERREUR Option invalide (niveaux possibles : " + Arrays.toString(TypeBot.values()) + ")");
+            client.envoyer("ERREUR " + e.getMessage());
+        }
+    }
+
+    private Map<String, String> ancienFormat(String donnees) {
+        String[] morceaux = donnees.trim().split(" +");
+        Map<String, String> options = new HashMap<>();
+        // morceaux[0] → "humains", morceaux[1] → "bots", puis niveau, seuil, variante s'ils existent
+        options.put("humains", morceaux[0]);
+        if (morceaux.length > 1) {
+            options.put("bots", morceaux[1]);
+        }
+        if (morceaux.length > 2) {
+            options.put("niveau", morceaux[2]);
+        }
+        if (morceaux.length > 3) {
+            options.put("seuil", morceaux[3]);
+        }
+        if (morceaux.length > 4) {
+            options.put("variante", (morceaux[4].equals("variante") ? "oui" : "non"));
+        }
+        return options;
+    }
+
+    private static int lireEntier(Map<String, String> options, String cle, int defaut) {
+        String texte = options.get(cle);
+        if (texte == null) {
+            return defaut;
+        }
+        try {
+            return Integer.parseInt(texte);
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(cle + " doit être un nombre : " + texte);
         }
     }
 

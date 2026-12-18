@@ -14,7 +14,7 @@ public class OptionsPartie {
 
     public OptionsPartie(int seuil, boolean varianteTactique) {
         if (seuil < SEUIL_MIN || seuil > SEUIL_MAX) {
-            throw new IllegalArgumentException("Le seuil doit être entre" + SEUIL_MIN + " et " + SEUIL_MAX);
+            throw new IllegalArgumentException("Le seuil doit être entre " + SEUIL_MIN + " et " + SEUIL_MAX);
         }
         this.seuil = seuil;
         this.varianteTactique = varianteTactique;
