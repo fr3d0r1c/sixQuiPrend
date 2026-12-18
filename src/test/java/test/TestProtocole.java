@@ -11,7 +11,9 @@ import modele.TypeBot;
 import reseau.Protocole;
 
 import java.util.List;
-import modele.TypeBot;
+import java.util.Map;
+import java.util.Set;
+
 import reseau.InfoSalon;
 
 class TestProtocole {
@@ -24,6 +26,8 @@ class TestProtocole {
         jeu.getSerie(3).ajouterCarte(new Carte(40));
         return jeu;
     }
+
+    private static final Set<String> CLES = Set.of("humains", "bots", "niveau");
 
     @Test
     void testCommandeEtDonnees() {
@@ -206,5 +210,64 @@ class TestProtocole {
         assertEquals(3, second.id());
         assertEquals(TypeBot.EXPERT, second.niveau());
         assertTrue(second.variante());
+    }
+
+    @Test
+    void testDecoderOptionsSimple() {
+        Map<String, String> options = Protocole.decoderOptions("humains=2 bots=1", CLES);
+
+        assertEquals(2, options.size());
+        assertEquals("2", options.get("humains"), "");
+        assertEquals("1", options.get("bots"));
+
+    }
+
+    @Test
+    void testDecoderOptionsOrdreLibreEtEspaces() {
+        Map<String, String> options = Protocole.decoderOptions("bots=1   humains=2", CLES);
+
+        assertEquals(2, options.size());
+        assertEquals("2", options.get("humains"));
+        assertEquals("1", options.get("bots"));
+    }
+
+    @Test
+    void testDecoderOptionsVide() {
+        Map<String, String> options = Protocole.decoderOptions("", CLES);
+
+        assertTrue(options.isEmpty(), "aucune options mise en place");
+    }
+
+    @Test
+    void testDecoderOptionsMajuscules() {
+        Map<String, String> options = Protocole.decoderOptions("HUMAINS=2", CLES);
+
+        assertEquals(1, options.size());
+        assertEquals("2", options.get("humains"));
+    }
+
+    @Test
+    void testDecoderOptionsSansEgal() {
+        assertThrows(IllegalArgumentException.class, () -> Protocole.decoderOptions("humains 2 bots 3", CLES));
+    }
+
+    @Test
+    void testDecoderOptionsClevide() {
+        assertThrows(IllegalArgumentException.class, () -> Protocole.decoderOptions("=2", CLES));
+    }
+
+    @Test
+    void testDecoderOptionsValeurVide() {
+        assertThrows(IllegalArgumentException.class, () -> Protocole.decoderOptions("humains=", CLES));
+    }
+
+    @Test
+    void testDecoderOptionsCleInconnue() {
+        assertThrows(IllegalArgumentException.class, () -> Protocole.decoderOptions("humain=2", CLES));
+    }
+
+    @Test
+    void testDecoderOptionsCleEnDouble() {
+        assertThrows(IllegalArgumentException.class, () -> Protocole.decoderOptions("humains=2 humains=3", CLES));
     }
 }

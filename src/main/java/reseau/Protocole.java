@@ -6,7 +6,10 @@ import modele.Serie;
 import modele.Joueur;
 import modele.TypeBot;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 
 public class Protocole {
@@ -167,5 +170,31 @@ public class Protocole {
                 ));
             }
         return liste;
+    }
+
+    public static Map<String, String> decoderOptions(String donnees, Set<String> clesAutorisees) {
+        Map<String, String> options = new HashMap<>();
+        if (donnees.isBlank()) {
+            return options;
+        }
+        for (String morceau : donnees.trim().split(" +")) {
+            int egal = morceau.indexOf('=');
+            if (egal == -1 || egal == 0) {
+                throw new IllegalArgumentException("absence de = ou clé vide : " + morceau);
+            }
+            String cle = morceau.substring(0, egal).toLowerCase();
+            String valeur = morceau.substring(egal + 1);
+            if (!clesAutorisees.contains(cle)) {
+                throw new IllegalArgumentException("clé non autorisée : " + cle);
+            }
+            if (valeur.isEmpty()) {
+                throw new IllegalArgumentException("valeur vide pour la clé : " + cle);
+            }
+            if (options.containsKey(cle)) {
+                throw new IllegalArgumentException("Existe déja" + cle);
+            }
+            options.put(cle, valeur);
+        }
+        return options;
     }
 }
