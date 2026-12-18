@@ -161,18 +161,35 @@ public class ServeurJeu {
             return;
         }
 
+        String[] morceaux = donnees.trim().split(" +");
         int id;
         try {
-            id = Integer.parseInt(donnees);
+            id = Integer.parseInt(morceaux[0]);
         } catch (NumberFormatException e) {
-            client.envoyer("ERREUR Syntaxe : REJOINDRE <numéro du salon>");
+            client.envoyer("ERREUR Syntaxe : REJOINDRE <numéro du salon> [code]");
             return;
         }
+        
+        String code = morceaux.length > 1 ? morceaux[1] : null;
+        
         Salon salon = salons.get(id);
+        
         if (salon == null) {
             client.envoyer("ERREUR Salon inconnu");
             return;
         }
+
+        if (!salon.verifierCode(code)) {
+            if (code == null) {
+                client.envoyer("ERREUR Le salon " + id + " est privé : REJOINDRE " + id + " <code>");
+                return;
+            }
+            int echecs = client.compterEchecCode();
+            System.out.println(client.getPseudo() + " : code incorrect pour le salon " + id + " (" + echecs + "/" + ClientJeu.ECHECS_CODE_MAX + ")");
+            client.envoyer("ERREUR Code incorrect (" + echecs + "/" + ClientJeu.ECHECS_CODE_MAX + ")");
+            return;
+        }
+
         salon.entrer(client);
         diffuserSalons();
     }

@@ -17,6 +17,10 @@ public class ClientJeu {
     private final LimiteDebit debit = new LimiteDebit(RAFALE_MESSAGES, MESSAGES_PAR_SECONDE);
     private final LimiteDebit patience = new LimiteDebit(AVERTISSEMENTS_MAX, AVERTISSEMENTS_PAR_SECONDE);
 
+    public static final int ECHECS_CODE_MAX = 10;
+    private int echecsCode = 0;
+    private boolean expulse = false;
+
     public ClientJeu(Canal canal, ServeurJeu serveur) {
         this.canal = canal;
         this.serveur = serveur;
@@ -43,11 +47,20 @@ public class ClientJeu {
             e.printStackTrace();
             envoyer("ERREUR Problème au niveau du serveur");
         }
-        return true;
+        return !expulse;
     }
 
     public void expulser(String raison) {
+        expulse = true;
         System.out.println("Client expulsé (" + identite() + ") : " + raison);
+    }
+
+    public int compterEchecCode() {
+        echecsCode++;
+        if (echecsCode >= ECHECS_CODE_MAX) {
+            expulser("trop de codes incorrects");
+        }
+        return echecsCode;
     }
 
     public void seDeconnecter() {
