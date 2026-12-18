@@ -220,6 +220,11 @@ public class ApplicationReseauFX extends Application {
             hall.afficherMessage("Salon " + etat.getNumeroSalon() + " : en attente des autres joueurs...");
         }
 
+        if (commande.equals("CODE") && plateau == null && hall != null) {
+            hall.afficherMessage("Salon " + etat.getNumeroSalon() + " (privé) : en attente des autres joueurs... Code à donner : " + etat.getCode());
+
+        }
+
         if (plateau != null) {
             boolean finEtape = commande.equals("SCORES") && valeurAAnimer != -1;
             
@@ -351,7 +356,6 @@ public class ApplicationReseauFX extends Application {
 
         BorderPane ecran = new BorderPane();
         ecran.setPadding(new Insets(15));
-        ecran.setTop(new HBox(20, info, chrono));
         ecran.setCenter(plateau);
         ecran.setBottom(mainVue);
         ecran.setRight(new VBox(15, scores, historiqueVue, ligneChat));
@@ -360,6 +364,21 @@ public class ApplicationReseauFX extends Application {
 
         racineJeu = new StackPane(ecran);
         fenetre.setScene(creerScene(racineJeu));
+
+        HBox haut = new HBox(20, info, chrono);
+        if (etat.getCode() != null) {
+            Label labelCode = new Label("Code : " + etat.getCode());
+            labelCode.getStyleClass().add("texte-table");
+            Button boutonCopier = new Button("Copier");
+            boutonCopier.setOnAction(e -> {
+                ClipboardContent contenu = new ClipboardContent();
+                contenu.putString(etat.getCode());
+                Clipboard.getSystemClipboard().setContent(contenu);
+                boutonCopier.setText("Copié !");
+            });
+            haut.getChildren().addAll(labelCode, boutonCopier);
+        }
+        ecran.setTop(haut);
     }
 
     private Scene creerScene(Parent racine) {
@@ -480,7 +499,7 @@ public class ApplicationReseauFX extends Application {
             quitterEcranJeu();
         }
         hall = new HallVue(pseudo, 
-            id -> connexion.envoyer("REJOINDRE " + id),
+            arguments -> connexion.envoyer("REJOINDRE " + arguments),
             commande -> connexion.envoyer(commande));
         fenetre.setTitle("Six qui prend - en ligne");
         fenetre.setScene(creerScene(hall));

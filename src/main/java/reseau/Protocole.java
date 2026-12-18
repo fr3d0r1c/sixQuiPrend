@@ -166,7 +166,8 @@ public class Protocole {
                     Integer.parseInt(champs[2]),
                     TypeBot.valueOf(champs[3]),
                     Integer.parseInt(champs[4]),
-                    champs[5].equals("oui")
+                    champs[5].equals("oui"),
+                    champs.length > 6 && champs[6].equals("oui")
                 ));
             }
         return liste;
@@ -191,7 +192,7 @@ public class Protocole {
                 throw new IllegalArgumentException("valeur vide pour la clé : " + cle);
             }
             if (options.containsKey(cle)) {
-                throw new IllegalArgumentException("Existe déja" + cle);
+                throw new IllegalArgumentException("Existe déja " + cle);
             }
             options.put(cle, valeur);
         }

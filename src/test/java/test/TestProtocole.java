@@ -194,15 +194,15 @@ class TestProtocole {
 
     @Test
     void testDecoderUnSalon() {
-        List<InfoSalon> liste = Protocole.decoderSalons("1,1/2,0,MOYEN,66,non");
+        List<InfoSalon> liste = Protocole.decoderSalons("1,1/2,0,MOYEN,66,non,non");
 
         assertEquals(1, liste.size());
-        assertEquals(new InfoSalon(1, 1, 2, 0, TypeBot.MOYEN, 66, false), liste.get(0));
+        assertEquals(new InfoSalon(1, 1, 2, 0, TypeBot.MOYEN, 66, false, false), liste.get(0));
     }
 
     @Test
     void testDecoderDeuxSalons() {
-        List<InfoSalon> liste = Protocole.decoderSalons("1,1/2,0,MOYEN,66,non;3,2/2,1,EXPERT,80,oui");
+        List<InfoSalon> liste = Protocole.decoderSalons("1,1/2,0,MOYEN,66,non,non;3,2/2,1,EXPERT,80,oui,oui");
 
         assertEquals(2, liste.size());
 
@@ -210,6 +210,7 @@ class TestProtocole {
         assertEquals(3, second.id());
         assertEquals(TypeBot.EXPERT, second.niveau());
         assertTrue(second.variante());
+        assertTrue(second.prive());
     }
 
     @Test
@@ -269,5 +270,12 @@ class TestProtocole {
     @Test
     void testDecoderOptionsCleEnDouble() {
         assertThrows(IllegalArgumentException.class, () -> Protocole.decoderOptions("humains=2 humains=3", CLES));
+    }
+
+    @Test
+    void testDecoderSalonAncienServeur() {
+        List<InfoSalon> liste = Protocole.decoderSalons("1,1/2,0,MOYEN,66,non");
+
+        assertFalse(liste.get(0).prive());
     }
 }

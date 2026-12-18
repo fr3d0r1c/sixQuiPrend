@@ -34,6 +34,8 @@ public class EtatClient implements InfosPartie {
     private List<InfoSalon> salons = new ArrayList<>();
     private int numeroSalon = -1;
 
+    private String code;
+
     public EtatClient() {
         for (int i = 0; i < 4; i++) {
             series[i] = new Serie();
@@ -99,6 +101,7 @@ public class EtatClient implements InfosPartie {
             scores = new int[0][];
             jeton = null;
             numeroSalon = -1;
+            code = null;
         } else if (commande.equals("RAMASSE")) {
             int[] valeurs = Protocole.decoderValeurs(donnees);
             if (valeurs[0] == maPosition) {
@@ -110,6 +113,8 @@ public class EtatClient implements InfosPartie {
             salons = Protocole.decoderSalons(donnees);
         } else if (commande.equals("SALON")) {
             numeroSalon = Integer.parseInt(donnees);
+        } else if (commande.equals("CODE")) {
+            code = donnees;
         }
     }
 
@@ -151,6 +156,7 @@ public class EtatClient implements InfosPartie {
     public boolean estMoi(int position) { return position == this.maPosition; }
     public List<InfoSalon> getSalons() { return salons; }
     public int getNumeroSalon() { return this.numeroSalon; }
+    public String getCode() { return this.code; }
 
     private void reinitialiserPartie() {
         classement = null;
