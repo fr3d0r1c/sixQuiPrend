@@ -48,10 +48,7 @@ public class HallVue extends VBox {
 
         Button boutonCreer = new Button("Créer un salon");
         boutonCreer.setOnAction(e -> {
-            String commande = "CREER " + humains.getValue() + " " + bots.getValue() + " " + niveau.getValue() + " " + spinnerSeuil.getValue();
-            if (caseVariante.isSelected()) {
-                commande = commande + " variante";
-            }
+            String commande = "CREER humains=" + humains.getValue() + " bots=" + bots.getValue() + " niveau=" + niveau.getValue() + " seuil=" + spinnerSeuil.getValue() + " variante=" + (caseVariante.isSelected() ? "oui" : "non");
             creer.accept(commande);
         });
 

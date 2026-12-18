@@ -37,13 +37,12 @@ function rejoindre(id) {
 
 function creer() {
   etat.erreur = ''
-  const mot = formulaire.variante ? 'variante' : 'non'
-  envoyer(`CREER ${formulaire.humains} ${formulaire.bots} ${formulaire.niveau} ${formulaire.seuil} ${mot}`)
+  envoyer(`CREER humains=${formulaire.humains} bots=${formulaire.bots} niveau=${formulaire.niveau} seuil=${formulaire.seuil} variante=${formulaire.variante ? 'oui' : 'non'}`)
 }
 
 function partieRapide() {
   etat.erreur = ''
-  envoyer(`CREER 1 3 MOYEN 66 non`)
+  envoyer(`CREER humains=1 bots=3 niveau=MOYEN seuil=66 variante=non`)
 }
 </script>
 
