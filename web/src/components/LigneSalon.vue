@@ -91,6 +91,7 @@ function annuler() {
   font-family: var(--police-chiffres); letter-spacing: 0.2em; text-transform: uppercase;
   border: var(--epaisseur) solid var(--bord); border-radius: calc(var(--rayon) * 0.75);
   background: var(--fond); color: var(--texte); }
+.code-salon input::placeholder { text-transform: none; letter-spacing: normal; }
 
 [data-theme="cyber"] .etat { color: var(--accent); }
 [data-theme="cyber"] .etat--plein { color: var(--accent-2); }

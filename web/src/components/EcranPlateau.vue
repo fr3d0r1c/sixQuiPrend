@@ -55,6 +55,18 @@ watch(() => etat.manche, (nouvelle, ancienne) => {
   }
 })
 
+const copie = ref(false)
+
+async function copier() {
+  try {
+    await navigator.clipboard.writeText(etat.code)
+    copie.value = true
+    setTimeout(() => { copie.value = false }, 2000)
+  } catch {
+    copie.value = false
+  }
+}
+
 </script>
 
 <template>
@@ -70,12 +82,16 @@ watch(() => etat.manche, (nouvelle, ancienne) => {
 
     <header class="barre">
       <span class="info">Salon {{ etat.numeroSalon }} · Manche {{ etat.manche }}</span>
+      <span v-if="etat.code" class="code">
+        🔒 Code : <strong>{{ etat.code }}</strong>
+        <button class="bouton" @click="copier">{{ copie ? 'Copié !' : 'Copier' }}</button>
+      </span>
       <span class="espace"></span>
       <div v-if="secondes !== null" class="minuteur" :class="{ 'minuteur--urgent': secondes <= 5, 'anim-alerte': secondes <= 5 }">
         <strong>{{ secondes }} s</strong>
         <span class="jauge"><span :style="{ width: jauge + '%' }"></span></span>
       </div>
-      <button class="bouton" @click="envoyer('QUITTER')">Quitter le salon</button>
+      <button class="bouton quitter" @click="envoyer('QUITTER')">Quitter le salon</button>
     </header>
 
     <div :key="consigne" class="consigne" :class="{ 'consigne--active': etat.monTour || etat.doisChoisirSerie, 'anim-titre': etat.monTour || etat.doisChoisirSerie }">
@@ -174,6 +190,11 @@ watch(() => etat.manche, (nouvelle, ancienne) => {
 }
 .annonce strong { font-family: var(--police-titre); font-size: 2.6em; line-height: 1; }
 .annonce span { font-weight: 800; }
+
+.code { display: flex; align-items: center; gap: 8px; font-weight: 800; }
+.code strong { font-family: var(--police-chiffres); letter-spacing: 0.15em; }
+
+.quitter { margin-left: auto; }
 
 [data-theme="cyber"] .annonce { background: var(--panneau); color: var(--accent); border-color: var(--accent); box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 50%, transparent); text-transform: uppercase; }
 
