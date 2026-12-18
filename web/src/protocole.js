@@ -37,8 +37,7 @@ export function decoderJoueurs(texte) {
   return texte === '' ? [] : texte.split(';')
 }
 
-// "1,1/2,0,MOYEN,66,non;..." → [{ id: 1, presents: 1, places: 2, bots: 0,
-//                                 niveau: 'MOYEN', seuil: 66, variante: false }, ...]
+
 export function decoderSalons(texte) {
   if (texte === '') {
     return []
@@ -54,6 +53,7 @@ export function decoderSalons(texte) {
       niveau: champs[3], // reste du texte : pas de Number()
       seuil: Number(champs[4]),
       variante: champs[5] === 'oui', // un booléen, comme champs[5].equals("oui") en Java
+      prive: champs[6] === 'oui'
     }
   })
 }

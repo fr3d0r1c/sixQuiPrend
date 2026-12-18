@@ -32,7 +32,8 @@ export const etat = reactive({
   dureeDelai: 30,
   regles: false,
   chat: [],
-  attente: 0
+  attente: 0,
+  code: null
 })
 
 function reinitialiserPartie() {
@@ -67,6 +68,7 @@ export function traiter(ligne) {
       etat.numeroSalon = null
       etat.chat = []
       etat.attente = 0
+      etat.code = null
       break
     case 'SALONS':
       etat.salons = decoderSalons(d)
@@ -174,6 +176,9 @@ export function traiter(ligne) {
       break
     case 'ATTENTE':
       etat.attente = decoderValeurs(d)[0]
+      break
+    case 'CODE':
+      etat.code = d
       break
     default:
       console.log('non géré :', ligne)

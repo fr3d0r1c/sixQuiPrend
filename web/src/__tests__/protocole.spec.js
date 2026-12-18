@@ -24,10 +24,11 @@ describe('protocole', () => {
   })
 
   it('décode deux salons', () => {
-    const salons = decoderSalons('1,1/2,0,MOYEN,66,non;2,0/3,1,FACILE,100,oui')
+    const salons = decoderSalons('1,1/2,0,MOYEN,66,non,non;2,0/3,1,FACILE,100,oui,oui')
     expect(salons.length).toBe(2)
-    expect(salons[0]).toEqual({id: 1, presents: 1, places: 2, bots: 0, niveau: 'MOYEN', seuil: 66, variante: false})
+    expect(salons[0]).toEqual({id: 1, presents: 1, places: 2, bots: 0, niveau: 'MOYEN', seuil: 66, variante: false, prive: false})
     expect(salons[1].variante).toBe(true)
+    expect(salons[1].prive).toBe(true)
   })
 
   it('décode une liste vide', () => {
@@ -41,5 +42,10 @@ describe('protocole', () => {
   it('décode le classement', () => {
     expect(decoderClassement('1;0;2')).toEqual([1, 0, 2])
     expect(decoderClassement('')).toEqual([])
+  })
+  
+  it('un ancien serveur (6 champs) donne des salons publics', () => {
+    const salons = decoderSalons('1,1/2,0,MOYEN,66,non;2,0/3,1,FACILE,100,oui')
+    expect(salons[0].prive).toBe(false)
   })
 })
