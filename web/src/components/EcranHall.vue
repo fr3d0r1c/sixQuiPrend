@@ -2,12 +2,12 @@
 import { computed, reactive } from 'vue'
 import { etat } from '../etat.js'
 import { envoyer, seDeconnecter } from '../connexion.js'
+import LigneSalon from './LigneSalon.vue'
 
 const MAX_SALONS = 5                     // la même limite que ServeurJeu.MAX_SALONS
 const DELAI_CARTE = { min: 10, defaut: 30, max: 60 }
 const DELAI_SERIE = { min: 5, defaut: 15, max: 30 }
 const NIVEAUX = ['ALEATOIRE', 'FACILE', 'MOYEN', 'DIFFICILE', 'EXPERT']
-const COULEURS = ['var(--carte-2)', 'var(--carte-3)', 'var(--carte-5)', 'var(--carte-7)', 'var(--carte-1)']
 
 const formulaire = reactive({
   humains: 2,
@@ -16,7 +16,8 @@ const formulaire = reactive({
   seuil: 66,
   variante: false,
   delaiCarte: DELAI_CARTE.defaut,
-  delaiSerie: DELAI_SERIE.defaut
+  delaiSerie: DELAI_SERIE.defaut,
+  prive: false
 })
 
 const libres = computed(() => {
@@ -34,14 +35,9 @@ function changer(champ, delta, min, max) {
   formulaire[champ] = Math.min(max, Math.max(min, formulaire[champ] + delta))
 }
 
-function rejoindre(id) {
-  etat.erreur = ''
-  envoyer(`REJOINDRE ${id}`)
-}
-
 function creer() {
   etat.erreur = ''
-  envoyer(`CREER humains=${formulaire.humains} bots=${formulaire.bots} niveau=${formulaire.niveau} seuil=${formulaire.seuil} variante=${formulaire.variante ? 'oui' : 'non'} delaicarte=${formulaire.delaiCarte} delaiserie=${formulaire.delaiSerie}`)
+  envoyer(`CREER humains=${formulaire.humains} bots=${formulaire.bots} niveau=${formulaire.niveau} seuil=${formulaire.seuil} variante=${formulaire.variante ? 'oui' : 'non'} delaicarte=${formulaire.delaiCarte} delaiserie=${formulaire.delaiSerie} prive=${formulaire.prive ? 'oui' : 'non'}`)
 }
 
 function partieRapide() {
@@ -78,28 +74,7 @@ function partieRapide() {
       <section class="salons">
         <h3>Salons ouverts <small>{{ etat.salons.length }} salon{{ etat.salons.length > 1 ? 's' : '' }} sur {{ MAX_SALONS }}</small></h3>
 
-        <article v-for="(s, index) in etat.salons" :key="s.id" 
-           class="panneau salon anim-entree" :style="{ '--i': index }">
-          <span class="numero" :style="{ background: COULEURS[(s.id - 1) % COULEURS.length] }">{{ s.id }}</span>
-          <div class="salon__infos">
-            <strong>Salon {{ s.id }}</strong>
-            <span class="etat" :class="{ 'etat--plein': s.presents >= s.places }">
-              {{ s.presents >= s.places ? 'Partie en cours' : 'En attente de joueurs' }}
-            </span>
-            <span class="sieges" :aria-label="`${s.presents} joueurs sur ${s.places}`">
-              <span v-for="k in s.places" :key="k" class="siege" :class="{ 'siege--pris': k <= s.presents }"></span>
-              <span>{{ s.presents }}/{{ s.places }} joueurs</span>
-            </span>
-            <span class="pastilles">
-              <span>{{ s.bots }} bot{{ s.bots > 1 ? 's' : '' }} {{ s.bots > 0 ? ' · ' + s.niveau : '' }}</span>
-              <span>seuil {{ s.seuil }}</span>
-              <span v-if="s.variante">variante tactique</span>
-            </span>
-          </div>
-          <button class="bouton bouton--principal" :disabled="s.presents >= s.places" @click="rejoindre(s.id)">
-            {{ s.presents >= s.places ? 'Complet' : 'Rejoindre' }}
-          </button>
-        </article>
+        <LigneSalon v-for="(s, index) in etat.salons" :key="s.id" :salon="s" :index="index" />
 
         <p v-if="etat.salons.length < MAX_SALONS" class="libre">
           Encore {{ libres }} salon{{ libres > 1 ? 's' : '' }} libre{{ libres > 1 ? 's' : '' }} : crée le tien !
@@ -152,12 +127,17 @@ function partieRapide() {
             Variante tactique (moins de cartes)
           </label>
 
-          <label class="curseur" :style="{ '--i': 3 }">
+          <label class="variante" :style="{ '--i': 3 }">
+            <input type="checkbox" v-model="formulaire.prive" />
+            Partie privée
+          </label>
+
+          <label class="curseur" :style="{ '--i': 4 }">
             Délai du choix de carte : <strong>{{ formulaire.delaiCarte }} s</strong>
             <input type="range" :min="DELAI_CARTE.min" :max="DELAI_CARTE.max" step="1" v-model.number="formulaire.delaiCarte" />
           </label>
 
-          <label class="curseur" :style="{ '--i': 4 }">
+          <label class="curseur" :style="{ '--i': 5 }">
             Délai du choix de la série : <strong>{{ formulaire.delaiSerie }} s</strong>
             <input type="range" :min="DELAI_SERIE.min" :max="DELAI_SERIE.max" step="1" v-model.number="formulaire.delaiSerie" />
           </label>
@@ -198,24 +178,6 @@ function partieRapide() {
 .salons h3 { margin: 0; }
 .salons h3 small { margin-left: 10px; font-family: var(--police-texte); color: var(--texte-doux); font-size: 0.7em; }
 
-.salon { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
-.numero {
-  width: 52px; height: 52px; flex-shrink: 0;
-  display: grid; place-items: center;
-  border: var(--epaisseur) solid var(--bord);
-  border-radius: calc(var(--rayon) * 0.75);
-  color: #1A1230;
-  font-family: var(--police-chiffres); font-weight: 700; font-size: 1.5em;
-}
-.salon__infos { flex: 1 1 240px; display: flex; flex-direction: column; gap: 6px; }
-.salon__infos strong { font-family: var(--police-titre); font-size: 1.2em; }
-.etat { font-size: 0.85em; font-weight: 800; color: #17713D; }
-.etat--plein { color: #A4271C; }
-.sieges { display: flex; align-items: center; gap: 4px; font-weight: 800; }
-.siege { width: 20px; height: 20px; box-sizing: border-box; border: 2px dashed var(--texte-doux); border-radius: 50%; }
-.siege--pris { border-style: solid; border-color: var(--bord); background: var(--accent-2); }
-.pastilles { display: flex; flex-wrap: wrap; gap: 6px; font-size: 0.85em; font-weight: 800; }
-.pastilles span { padding: 2px 10px; border-radius: 999px; background: color-mix(in srgb, var(--accent-2) 15%, transparent); }
 .bouton:disabled { opacity: 0.5; cursor: not-allowed; }
 .libre { margin: 0; padding: 16px 18px; border: 3px dashed var(--texte-doux); border-radius: var(--rayon); color: var(--texte-doux); font-weight: 800; }
 
@@ -249,7 +211,5 @@ summary {cursor: pointer;}
 [data-theme="cyber"] .action--rapide { border-color: var(--carte-5); box-shadow: 0 0 14px color-mix(in srgb, var(--carte-5) 40%, transparent); }
 [data-theme="cyber"] .action--amis { border-color: var(--accent); }
 [data-theme="cyber"] .action strong { color: var(--accent); }
-[data-theme="cyber"] .etat { color: var(--accent); }
-[data-theme="cyber"] .etat--plein { color: var(--accent-2); }
 [data-theme="cyber"] .action--regles { border-color: var(--accent-2); }
 </style>
