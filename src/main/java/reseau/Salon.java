@@ -19,8 +19,6 @@ public class Salon {
     private final OptionsPartie options;
     private Jeu jeu;
     private final ArrayList<ClientJeu> prets = new ArrayList<>();
-    public static final int DELAI_CARTE = 30;
-    public static final int DELAI_SERIE = 15;
     private final ScheduledExecutorService minuteur = Executors.newSingleThreadScheduledExecutor();
     private ScheduledFuture<?> delaiEnCours;
     private int numeroAttente = 0;
@@ -306,8 +304,8 @@ public class Salon {
                 client.envoyer("ATTENTE_SERIE " + position);
             }
         }
-        diffuser("DELAI " + DELAI_SERIE);
-        demarrerDelai(DELAI_SERIE);
+        diffuser("DELAI " + options.getDelaiSerie());
+        demarrerDelai(options.getDelaiSerie());
     }
 
     private void annoncerDerniereEtape() {
@@ -380,10 +378,10 @@ public class Salon {
         for (ClientJeu client : clients) {
             if (client.getJoueur() != null) {
                 client.envoyer("A_TOI_DE_JOUER");
-                client.envoyer("DELAI " + DELAI_CARTE);
+                client.envoyer("DELAI " + options.getDelaiCarte());
             }
         }
-        demarrerDelai(DELAI_CARTE);
+        demarrerDelai(options.getDelaiCarte());
     }
     
     private void demarrerDelai(int secondes) {
