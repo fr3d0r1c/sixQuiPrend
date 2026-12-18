@@ -17,7 +17,7 @@ public class ServeurJeu {
     public static  final int MAX_CONNEXIONS = 20;
     private static final int PORT_WEB = 5556;
 
-    private static final Set<String> CLES_CREER = Set.of("humains", "bots", "niveau", "seuil", "variante");
+    private static final Set<String> CLES_CREER = Set.of("humains", "bots", "niveau", "seuil", "variante", "delaicarte", "delaiserie");
 
     public static void main(String[] args) throws IOException {
         new ServeurJeu().demarrer();
@@ -207,6 +207,8 @@ public class ServeurJeu {
             }
             
             int seuil     = lireEntier(options, "seuil", OptionsPartie.SEUIL_DEFAUT);
+            int delaiCarte = lireEntier(options, "delaicarte", OptionsPartie.DELAI_CARTE_DEFAUT);
+            int delaiSerie = lireEntier(options, "delaiserie", OptionsPartie.DELAI_SERIE_DEFAUT);
             
             String texteVariante = options.getOrDefault("variante", "non");
             if (!texteVariante.equals("oui") && !texteVariante.equals("non")) {
@@ -224,7 +226,7 @@ public class ServeurJeu {
 
 
             
-            OptionsPartie parametres = new OptionsPartie(seuil, variante);
+            OptionsPartie parametres = new OptionsPartie(seuil, variante, delaiCarte, delaiSerie);
             Salon salon = new Salon(this, prochainId, nbHumains, nbBots, niveau, parametres);
             salons.put(prochainId, salon);
             prochainId++;

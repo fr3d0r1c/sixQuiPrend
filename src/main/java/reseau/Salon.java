@@ -512,7 +512,7 @@ public class Salon {
         if (nbBots > 0) {
             texte = texte + ", niveau " + niveauBots;
         }
-        return texte + ", seuil " + options.getSeuil() + ", variante : " + (options.estVarianteTactique() ? "oui" : "non");
+        return texte + ", seuil " + options.getSeuil() + ", variante : " + (options.estVarianteTactique() ? "oui" : "non") + ", délais " + options.getDelaiCarte() + " s / " + options.getDelaiSerie() + " s";
     }
 
     public synchronized String resumer() {
